@@ -21,8 +21,11 @@
     return h('div', { class: 'demo-bar' },
       h('span', { class: 'demo-bar__label' }, 'Demo · view as'),
       h('div', { class: 'role-switch', role: 'group', 'aria-label': 'Choose a role' },
-        ROLES.map(r => h('button', { type: 'button', 'aria-pressed': String(r.id === role), disabled: !ready.includes(r.id),
-          title: ready.includes(r.id) ? null : 'Coming in a later part', onClick: () => UI.go('#/' + r.id + '/home') }, r.label))),
+        /* The teacher has two buttons, one per design (Prototype Evaluation): Teacher · A = Milestone 3 as submitted, Teacher · B = redesign. */
+        ROLES.flatMap(r => r.id !== 'teacher' ? [[r, null]] : [[r, 'A'], [r, 'B']]).map(([r, d]) => h('button', { type: 'button',
+          'aria-pressed': String(r.id === role && (!d || d === UI.design)), disabled: !ready.includes(r.id),
+          title: !ready.includes(r.id) ? 'Coming in a later part' : d === 'A' ? 'Design A: the teacher screens as submitted in Milestone 3' : d === 'B' ? 'Design B: the redesign for the evaluation' : null,
+          onClick: () => { if (d) UI.setDesign(d); if (r.id === role) UI.render(); else UI.go('#/' + r.id + '/home'); } }, d ? r.label + ' · ' + d : r.label))),
       h('span', { class: 'demo-bar__spacer' }),
       UI.demoMenu ? UI.demoMenu() : null,
       h('button', { type: 'button', class: 'demo-btn', onClick: () => {
