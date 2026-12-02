@@ -14,9 +14,20 @@
   const store = window.EduTech;
   const q = new URLSearchParams(location.search);
 
+  UI.study = q.get('study') === '1';
+  /* Switch design without reloading (used by the "Teacher · A / Teacher · B" buttons in the demo bar).
+     The choice is written into the address too, so a reload or a copied link keeps it. */
+  UI.setDesign = function (d) {
+    UI.design = String(d || 'A').toUpperCase() === 'B' ? 'B' : 'A';
+    UI.isB = UI.design === 'B';
+    document.documentElement.setAttribute('data-design', UI.design);
+    const p = new URLSearchParams(location.search);
+    if (UI.isB) p.set('design', 'B'); else p.delete('design');
+    const rest = p.toString();
+    history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+  };
   UI.design = String(q.get('design') || 'A').toUpperCase() === 'B' ? 'B' : 'A';
   UI.isB = UI.design === 'B';
-  UI.study = q.get('study') === '1';
   document.documentElement.setAttribute('data-design', UI.design);
   if (UI.study) document.documentElement.setAttribute('data-study', '1');
 
