@@ -13,7 +13,8 @@
     nour: { id: 'nour', role: 'student', name: 'Nour Ibrahim', first: 'Nour', grade: 4, className: '4B' },
     youssef: { id: 'youssef', role: 'student', name: 'Youssef Adel', first: 'Youssef', grade: 4, className: '4B' },
     mariam: { id: 'mariam', role: 'student', name: 'Mariam Fathy', first: 'Mariam', grade: 4, className: '4B' },
-    ali: { id: 'ali', role: 'student', name: 'Ali Mostafa', first: 'Ali', grade: 4, className: '4B' }
+    ali: { id: 'ali', role: 'student', name: 'Ali Mostafa', first: 'Ali', grade: 4, className: '4B' },
+    karim: { id: 'karim', role: 'student', name: 'Karim Samir', first: 'Karim', he: 'He', his: 'his', grade: 4, className: '4B', teacherId: 'sherin' }   // study scenario S2 only
   };
 
   /* ---------- The Maths exam used in every demo flow ---------- */
@@ -110,11 +111,62 @@
     { q: 4, truth: 'um acht Uhr', ocr: 'um acht Uhr' }
   ];
 
+  /* ---------- Study scenario S2 (Prototype Evaluation): Karim's parallel Maths exam ----------
+     Same structure as Omar's exam, so the two scenarios are equally hard: 8 questions, 25 points,
+     3 doubtful words (Q2, Q3, Q4), AI total 18 / 25, 3 suggestions (weakness, recurring mistake, red flag),
+     and one confident misread that affects 3 results (here Q7, in S1 it is Q5). Fixing it gives 20 / 25. */
+  const fractionsTemplate2 = {
+    id: 'maths-sharing', subject: 'Maths', title: 'Fractions and Sharing', date: '2026-10-30', language: 'en', max: 25, pages: 3,
+    practice: fractionsTemplate.practice,
+    questions: [
+      { q: 1, label: 'Multiplication: 9 × 4', text: 'What is 9 × 4?', max: 2, topic: 'Multiplication', right: '36' },
+      { q: 2, label: 'Multiplication: 23 × 4', text: 'What is 23 × 4?', max: 3, topic: 'Multiplication', right: '92' },
+      { q: 3, label: 'Word problem: pencils', text: 'Karim has 5 boxes of pencils with 6 pencils in each box. How many pencils does he have?', max: 4, topic: 'Word problems', right: '30 pencils' },
+      { q: 4, label: 'Which is bigger: 2/3 or 3/5?', max: 3, topic: 'Comparing fractions', right: '2/3 is bigger' },
+      { q: 5, label: 'Put in order: 2/3, 1/6, 1/2', text: 'Put these fractions in order, from smallest to biggest: 2/3, 1/6, 1/2', max: 2, topic: 'Comparing fractions', right: '1/6, 1/2, 2/3' },
+      { q: 6, label: 'Shade 3/4 of the shape', text: 'Shade 3/4 of the shape.', max: 3, topic: 'Shading fractions', right: '3 of 4 parts shaded' },
+      { q: 7, label: 'Compare 4/5 and 5/6', text: 'Which is bigger: 4/5 or 5/6? Show your working.', max: 4, topic: 'Comparing fractions', right: '5/6 is bigger' },
+      { q: 8, label: 'Word problem: apples', text: '15 apples are shared equally in 3 baskets. How many apples are in each basket?', max: 4, topic: 'Word problems', right: '5 apples' }
+    ],
+    ai: {
+      1: { '36': [2, 'Correct!'] },
+      2: { '92': [3, 'Correct!'], '98': [0, '23 × 4 is not 98. Try 20 × 4 + 3 × 4.'] },
+      3: { '30 pencils': [4, 'Correct, and you wrote the unit.'], '80 pencils': [0, '5 boxes of 6 is 30, not 80.'] },
+      4: { '3/5': [0, 'You chose 3/5, but 2/3 is bigger. Make the bottom numbers the same first: 2/3 = 10/15 and 3/5 = 9/15.', 'Comparing fractions'],
+           '3/6': [0, '2/3 is bigger. Make the bottom numbers the same first.', 'Comparing fractions'] },
+      5: { '1/2, 2/3, 1/6': [0, 'The order is not right yet: 1/6 is the smallest fraction here, so it should come first.', 'Comparing fractions'] },
+      6: { '[3 of 4 parts shaded]': [3, 'Correct shading.'] },
+      7: { '5/8 is bigger': [2, 'Good working, but your answer says 5/8, and 5/8 is not in the question. Check which fraction you mean.', 'Comparing fractions'],
+           '5/6 is bigger': [4, 'Correct! 4/5 = 24/30 and 5/6 = 25/30, so 5/6 is bigger.'] },
+      8: { '5 apples': [4, 'Correct!'] }
+    },
+    conclusions: {
+      weakness: { label: 'Comparing fractions', topic: 'Comparing fractions' },
+      recurring: { label: 'Thinks a bigger denominator means a bigger fraction', basedOn: [4, 5], alsoSeen: 'Also seen in the homework on 16 October and in 3 classmates this week.' },
+      redFlag: { label: 'Needs additional support in fractions', childLabel: 'Extra help with fractions', extra: 'plus the same mistake in the 16 October homework',
+        parentLabel: 'needs extra support in fractions', topic: 'fractions',
+        parentWhy: 'found comparing fractions with different bottom numbers difficult in his last two Maths exams' }
+    },
+    overallFeedback: 'Well done with multiplication, Karim! When you compare fractions, first make the bottom numbers the same. Then compare the top numbers. Keep going!',
+    homeTip: { 'Comparing fractions': 'ask Karim which is bigger, 1/2 or 2/3 of a cake, and to explain why.' }
+  };
+  const karimSharingAnswers = [
+    { q: 1, truth: '36', ocr: '36' },
+    { q: 2, truth: '92', ocr: '9?', doubt: { options: ['92', '98'], why: 'the 2 could be an 8' } },
+    { q: 3, truth: '30 pencils', ocr: '?0 pencils', doubt: { options: ['30 pencils', '80 pencils'], why: 'the 3 could be an 8' } },
+    { q: 4, truth: '3/5', ocr: '3/?', doubt: { options: ['3/5', '3/6'], why: 'the 5 could be a 6' } },
+    { q: 5, truth: '1/2, 2/3, 1/6', ocr: '1/2, 2/3, 1/6' },
+    { q: 6, truth: '[3 of 4 parts shaded]', ocr: '[3 of 4 parts shaded]' },
+    { q: 7, truth: '5/6 is bigger', ocr: '5/8 is bigger' },          // confident misread: not flagged
+    { q: 8, truth: '5 apples', ocr: '5 apples' }
+  ];
+
   /* Exams a student can choose in the Upload screen. */
   const assignments = [
     { templateId: 'maths-fractions', studentId: 'omar', answers: omarFractionsAnswers },
     { templateId: 'deutsch-mein-tag', studentId: 'lina', answers: linaGermanAnswers },
-    { templateId: 'deutsch-mein-tag', studentId: 'omar', answers: omarGermanAnswers }
+    { templateId: 'deutsch-mein-tag', studentId: 'omar', answers: omarGermanAnswers },
+    { templateId: 'maths-sharing', studentId: 'karim', answers: karimSharingAnswers }        // study scenario S2 only (never shown in the student view)
   ];
 
   /* Already-finished exams (history for progress screens). Only the summary is needed. */
@@ -161,7 +213,7 @@
   const seed = {
     version: 4,
     users,
-    templates: { 'maths-fractions': fractionsTemplate, 'deutsch-mein-tag': germanTemplate },
+    templates: { 'maths-fractions': fractionsTemplate, 'deutsch-mein-tag': germanTemplate, 'maths-sharing': fractionsTemplate2 },
     assignments, history, otherQueue, classFlags, classMistakes,
     exams: {},          // live exams, created by uploads (see store.js)
     preload: [          // exams already uploaded when the demo starts (so the teacher has a German exam to verify)

@@ -87,7 +87,7 @@
     state.exams[id] = {
       id, templateId, studentId, stage: 'sent', uploadedAt: clock(), pages: pages || 3, language: t.language,
       answers: a.answers.map(x => ({ q: x.q, truth: x.truth, ocr: x.ocr, text: null, doubt: x.doubt || null, resolved: !x.doubt })),
-      marks: null, gaps: [], practiceApproved: false, overallFeedback: t.overallFeedback,
+      marks: null, gaps: [], practiceApproved: false, practiceDecided: false, overallFeedback: t.overallFeedback,
       corrections: [], released: null, releasedAt: null, changeNotes: []
     };
     notify('sherin', state.users[studentId].name + ' uploaded an exam', t.subject + ' · ' + t.title + ' · ' + UI_pages(pages || 3), { view: 'teacher-verify', examId: id });
@@ -137,7 +137,7 @@
   }
   function setFeedback(examId, q, text) { const ex = exam(examId); if (!ex || !ex.marks) return fail('Not graded yet.'); remember(); ex.marks[q].feedback = text; return commit('setFeedback'); }
   function setOverallFeedback(examId, text) { const ex = exam(examId); if (!ex) return fail('No exam.'); remember(); ex.overallFeedback = text; return commit('setOverallFeedback'); }
-  function approvePractice(examId, yes) { const ex = exam(examId); if (!ex || !ex.marks) return fail('Not graded yet.'); remember(); ex.practiceApproved = !!yes; return commit('approvePractice'); }
+  function approvePractice(examId, yes) { const ex = exam(examId); if (!ex || !ex.marks) return fail('Not graded yet.'); remember(); ex.practiceApproved = !!yes; ex.practiceDecided = true; return commit('approvePractice'); }
   function decideGap(examId, gapId, decision, reason) {
     const ex = exam(examId); const g = ex && ex.gaps.find(x => x.id === gapId); if (!g) return fail('No such suggestion.');
     if (decision === 'dismissed' && !(reason && reason.trim())) return fail('Give a reason for dismissing.');      // R6

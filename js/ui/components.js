@@ -57,7 +57,7 @@
     const el = h('div', { class: 'toast tone-' + tone }, icon(tone === 'info' ? 'info' : tone === 'recheck' ? 'refresh' : 'check-circle', 22), h('span', null, message),
       o.action ? h('button', { type: 'button', onClick: () => { o.action.onClick(); el.remove(); } }, o.action.label) : null);
     region.appendChild(el);
-    while (region.children.length > 2) region.firstChild.remove();   // show at most two
+    while (region.children.length > (UI.isB ? 1 : 2)) region.firstChild.remove();   // show at most two (Design B: one, the newest)
     setTimeout(() => el.remove(), o.duration || 5000);
   };
 
@@ -72,6 +72,7 @@
       backdrop.remove(); document.removeEventListener('keydown', onKey); if (before && before.isConnected && before.focus) before.focus();
     };
     openDialogs.add(close);
+    if (UI.isB && region) UI.clear(region);   // Design B: no confirmation message stays next to a dialog
     const onKey = e => { if (e.key === 'Escape') close(); };
     const box = h('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true' });
     const backdrop = h('div', { class: 'dialog-backdrop', onClick: e => { if (e.target === backdrop) close(); } }, box);

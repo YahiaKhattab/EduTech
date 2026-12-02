@@ -17,7 +17,7 @@
 
   function recheckBanner(ex, q, m, max) {
     const last = ex.corrections.filter(c => c.q === q).pop();
-    return h('section', { class: 'callout callout--recheck', 'aria-labelledby': 'rc-' + q }, h('span', { style: { color: 'var(--recheck-fg)' } }, icon('refresh', 24)),
+    return h('section', { class: 'callout callout--recheck', id: 'recheck-' + q, 'aria-labelledby': 'rc-' + q }, h('span', { style: { color: 'var(--recheck-fg)' } }, icon('refresh', 24)),
       h('div', { class: 'stack-sm grow' },
         h('h3', { id: 'rc-' + q, style: { color: 'var(--recheck-fg)', fontSize: 'var(--fs-body)' } }, 'Re-check: based on corrected evidence'),
         h('p', { class: 'small' }, 'You changed the extracted text "' + last.from + '" to "' + last.to + '". The AI gave ' + m.ai + ' / ' + max + ' and its feedback using the old text. With the corrected text, the AI now suggests ' + m.suggested.mark + ' / ' + max + '.'),
@@ -29,6 +29,21 @@
             options: ['The answer on the paper is still not clear enough', 'The working does not show the right method'],
             onConfirm: reason => T.done(A.resolveMark(ex.id, q, 'keep', reason), 'Kept ' + T.finalMark(m) + ' / ' + max + ' for Question ' + q + '.') }) }),
           UI.button({ label: 'Change to ' + m.suggested.mark + ' / ' + max, onClick: () => T.done(A.resolveMark(ex.id, q, 'change'), 'Question ' + q + ' changed to ' + m.suggested.mark + ' / ' + max + '.') }))));
+  }
+
+  /* Design B: practice is a decision like the other AI suggestions (Approve practice / Not this time), and release waits for it. */
+  function practiceDecision(ex, t, editable) {
+    const first = T.firstName(ex.studentId); const decided = !!ex.practiceDecided;
+    return UI.card({ id: 'practice-card' },
+      h('div', { class: 'card__head' }, h('h2', { style: { fontSize: 'var(--fs-h3)' } }, 'Practice suggestion'),
+        decided ? UI.chip('Teacher confirmed', false, ex.practiceApproved ? 'Approved' : 'Not sent') : UI.chip('AI suggestion')),
+      h('div', { class: 'row', style: { background: 'var(--bg-subtle)', padding: '10px', borderRadius: 'var(--r-md)' } }, h('span', { style: { color: 'var(--text-brand)' } }, icon('book', 20)),
+        h('div', null, h('strong', { class: 'small' }, t.practice.title), h('div', { class: 'small secondary' }, t.practice.size))),
+      !decided ? h('div', { class: 'row row--wrap' },
+        UI.button({ label: 'Approve practice', icon: 'check', disabled: !editable, onClick: () => T.done(A.approvePractice(ex.id, true), 'Practice approved for ' + first + '.') }),
+        UI.button({ label: 'Not this time', variant: 'ghost', disabled: !editable, onClick: () => T.done(A.approvePractice(ex.id, false), 'No practice this time.') }))
+        : h('div', { class: 'row row--wrap' }, h('span', { class: 'small secondary grow' }, ex.practiceApproved ? first + ' gets this practice when you release.' : first + ' gets no practice this time.'),
+          editable ? h('button', { type: 'button', class: 'link-btn', onClick: () => T.done(A.approvePractice(ex.id, !ex.practiceApproved), ex.practiceApproved ? 'No practice this time.' : 'Practice approved for ' + first + '.') }, 'Change') : null));
   }
 
   T.reviewTabs.questions = function (ex) {
@@ -66,8 +81,10 @@
       T.paper(ex, { only: [sel], marks: status === 'recheck' || lastCorr ? { [sel]: 'recheck' } : {} }),
       h('div', { class: 'extracted' }, h('span', { class: 'small secondary', style: { fontWeight: 600 } }, 'Extracted'), h('strong', { class: 'grow' }, a.text,
         lastCorr ? h('span', { class: 'small', style: { color: 'var(--recheck-fg)', fontWeight: 500 } }, ' (corrected from ' + lastCorr.from + ')') : null),
-        ex.stage !== 'recheck' || !m.recheck ? h('button', { type: 'button', class: 'link-btn row', onClick: () => T.editText(ex, sel) }, icon('edit', 16), 'Edit extracted text') : null),
-      ex.stage === 'released' && !lastCorr ? h('p', { class: 'small secondary row' }, icon('eye', 16), 'Compare the scan with the extracted answer. Spot a misread? Click Edit extracted text.') : null,
+        ex.stage !== 'recheck' || !m.recheck ? (UI.isB
+          ? UI.button({ label: 'Correct this answer', icon: 'edit', variant: 'secondary', onClick: () => T.editText(ex, sel) })      // Design B: a full, labelled button
+          : h('button', { type: 'button', class: 'link-btn row', onClick: () => T.editText(ex, sel) }, icon('edit', 16), 'Edit extracted text')) : null),
+      ex.stage === 'released' && !lastCorr ? h('p', { class: 'small secondary row' }, icon('eye', 16), UI.isB ? 'Compare the scan with the extracted answer. If the computer read it wrong, click Correct this answer.' : 'Compare the scan with the extracted answer. Spot a misread? Click Edit extracted text.') : null,
       m.recheck ? recheckBanner(ex, sel, m, qi.max) : null,
       m.keptReason ? h('div', { class: 'callout callout--info', style: { padding: '10px 14px' } }, h('span', { style: { color: 'var(--success-fg)' } }, icon('check-circle', 20)), h('span', { class: 'small' }, 'You kept this mark. Reason: ' + m.keptReason + '.')) : null,
       h('table', { class: 'table table--marks' },
@@ -83,7 +100,8 @@
       onChange: e => T.done(A.setOverallFeedback(ex.id, e.target.value), 'Overall feedback saved.') }, ex.overallFeedback);
     const right = h('div', { class: 'stack' },
       UI.card(null, h('h2', { style: { fontSize: 'var(--fs-h3)' } }, 'Overall feedback'), overall),
-      t.practice ? UI.card(null, h('h2', { style: { fontSize: 'var(--fs-h3)' } }, 'Practice suggestion'),
+      t.practice && UI.isB ? practiceDecision(ex, t, editable) :
+      t.practice ? UI.card({ id: 'practice-card' }, h('h2', { style: { fontSize: 'var(--fs-h3)' } }, 'Practice suggestion'),
         h('div', { class: 'row', style: { background: 'var(--bg-subtle)', padding: '10px', borderRadius: 'var(--r-md)' } }, h('span', { style: { color: 'var(--text-brand)' } }, icon('book', 20)),
           h('div', null, h('strong', { class: 'small' }, t.practice.title), h('div', { class: 'small secondary' }, t.practice.size))),
         h('label', { class: 'checkbox' + (editable ? '' : ' checkbox--disabled') }, h('input', { type: 'checkbox', checked: ex.practiceApproved, disabled: !editable,

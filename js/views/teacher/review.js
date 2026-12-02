@@ -14,6 +14,66 @@
   T.total = ex => Object.values(ex.marks).reduce((s, m) => s + finalMark(m), 0);
   T.editable = ex => ex.stage === 'graded' || ex.stage === 'recheck';
 
+  /* ---------- Design B only (Prototype Evaluation, ?design=B) ---------- */
+  const KIND_LABEL = { weakness: 'Weakness', recurring: 'Recurring mistake', redflag: 'Red flag' };
+  const KIND_OF = { 'Weakness': 'weakness', 'Recurring mistake': 'recurring', 'Red flag': 'redflag' };
+
+  /* B1: open the tab that holds an item, scroll to it and highlight it briefly. */
+  T.jump = function (examId, tab, targetId, q) {
+    if (q) T.selected[examId] = q;
+    UI.go('#/teacher/review/' + examId + '/' + tab);
+    setTimeout(() => {
+      const el = document.getElementById(targetId); if (!el) return;
+      el.scrollIntoView({ block: 'center' }); el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true });
+      el.classList.add('b-flash'); setTimeout(() => el.classList.remove('b-flash'), 1700);
+    }, 80);
+  };
+  /* Where an item named in a correction lives ("Question 5 mark", "Weakness", "Red flag"). */
+  function placeOf(ex, label) {
+    const m = /^Question (\d+) mark$/.exec(label);
+    if (m) { const q = Number(m[1]); return { key: 'q' + q, label: 'Q' + q + ' mark', tab: 'questions', target: 'recheck-' + q, q, open: !!ex.marks[q].recheck }; }
+    const g = ex.gaps.find(x => x.kind === KIND_OF[label]);
+    return { key: 'g' + (g ? g.id : label), label, tab: 'gaps', target: 'gap-' + (g ? g.id : ''), open: !!(g && g.recheck) };
+  }
+  T.placeOf = placeOf;
+  /* B1: everything that must be decided before the main button unlocks, open and done. */
+  T.todo = function (ex) {
+    const t = store.state.templates[ex.templateId]; const items = []; const seen = new Set();
+    const add = it => { if (!seen.has(it.key)) { seen.add(it.key); items.push(it); } };
+    if (ex.stage === 'graded') {
+      ex.gaps.forEach(g => add(g.recheck ? { key: 'g' + g.id, label: KIND_LABEL[g.kind], tab: 'gaps', target: 'gap-' + g.id, open: true, recheck: true }
+        : { key: 'g' + g.id, label: KIND_LABEL[g.kind], tab: 'gaps', target: 'gap-' + g.id, open: g.status === 'suggested' }));
+      if (t.practice) add({ key: 'practice', label: 'Practice', tab: 'questions', target: 'practice-card', open: !ex.practiceDecided });
+    } else if (ex.stage === 'recheck') {
+      const since = ex.changeNotes.length ? ex.changeNotes[ex.changeNotes.length - 1].at : ex.releasedAt;
+      ex.corrections.filter(c => c.phase === 'after release' && c.at >= since).forEach(c => c.affected.forEach(a => add(Object.assign(placeOf(ex, a), { recheck: true }))));
+    }
+    Object.entries(ex.marks).filter(([, m]) => m.recheck).forEach(([q]) => add(Object.assign(placeOf(ex, 'Question ' + q + ' mark'), { recheck: true })));
+    ex.gaps.filter(g => g.recheck).forEach(g => add({ key: 'g' + g.id, label: KIND_LABEL[g.kind], tab: 'gaps', target: 'gap-' + g.id, open: true, recheck: true }));
+    return items.map(i => Object.assign(i, { done: !i.open }));
+  };
+  function todoList(ex, items) {
+    const left = items.filter(i => !i.done).length;
+    return h('div', { class: 'todo', role: 'group', 'aria-label': 'What is left' },
+      h('span', { class: 'small todo__label' }, left ? (ex.stage === 'recheck' ? 'Re-check left:' : 'Left to decide:') : 'All done:'),
+      items.map(i => i.done
+        ? h('span', { class: 'todo__item todo__item--done' }, icon('check', 16), i.label, h('span', { class: 'sr-only' }, ', done'))
+        : h('button', { type: 'button', class: 'todo__item' + (i.recheck ? ' todo__item--recheck' : ''), title: 'Go to ' + i.label, onClick: () => T.jump(ex.id, i.tab, i.target, i.q) },
+          icon(i.recheck ? 'refresh' : 'arrow-right', 16), i.label)));
+  }
+  /* B2: one clear way in to correcting a misread, from the sticky bar. */
+  function misreadDialog(ex) {
+    const t = store.state.templates[ex.templateId]; const german = t.language === 'de'; const first = T.firstName(ex.studentId);
+    UI.dialog(close => [h('h2', null, 'Correct a misread'),
+      h('p', { class: 'secondary' }, 'Compare what ' + first + ' wrote with what the computer read, then pick the answer that was read wrong.'),
+      h('div', { class: 'misread-row', style: { border: 0, padding: '0 12px' }, 'aria-hidden': 'true' }, h('span', { class: 'small secondary' }, ''),
+        h('span', { class: 'small secondary', style: { fontWeight: 600 } }, first + ' wrote'), h('span', { class: 'small secondary', style: { fontWeight: 600 } }, 'The computer read'), h('span')),
+      h('ul', { class: 'misread-list' }, t.questions.map(qi => { const a = ex.answers.find(x => x.q === qi.q);
+        return h('li', { class: 'misread-row' }, h('strong', { title: qi.label }, 'Q' + qi.q), T.handwriting(a.truth, german), h('span', null, a.text),
+          UI.button({ label: 'Correct', icon: 'edit', variant: 'secondary', title: 'Correct question ' + qi.q, onClick: () => { close(); T.editText(ex, qi.q); } })); })),
+      h('div', { class: 'dialog__foot' }, UI.button({ label: 'Close', variant: 'ghost', onClick: close }))]);
+  }
+
   /* Show the result of an action: a toast, with Undo when it worked. */
   T.done = function (r, message, undoable) {
     if (!r.ok) { UI.toast(r.reason, { tone: 'recheck' }); return false; }
@@ -65,8 +125,14 @@
   T.impact = function (examId, q, from, to, affected) {
     UI.dialog(close => [h('div', { class: 'row' }, UI.badge('refresh', { bg: 'recheck-bg', fg: 'recheck-fg' }), h('h2', null, 'Your correction affects ' + UI.plural(affected.length, 'result'))),
       h('p', { class: 'secondary' }, 'Question ' + q + ': "' + from + '" is now "' + to + '". These were built on the old text, so they are marked Re-check:'),
-      h('ul', { class: 'stack-sm', style: { listStyle: 'none', padding: 0, margin: 0 } }, affected.map(a => h('li', { class: 'list-row', style: { borderColor: 'var(--recheck-border)' } },
-        UI.badge(a.startsWith('Question') ? 'file' : a === 'Red flag' ? 'flag' : 'target', { size: 'sm', iconSize: 18, bg: 'recheck-bg', fg: 'recheck-fg' }), h('strong', { class: 'grow' }, a), UI.chip('Re-check needed')))),
+      h('ul', { class: 'stack-sm', style: { listStyle: 'none', padding: 0, margin: 0 } }, affected.map(a => {
+        const kids = [UI.badge(a.startsWith('Question') ? 'file' : a === 'Red flag' ? 'flag' : 'target', { size: 'sm', iconSize: 18, bg: 'recheck-bg', fg: 'recheck-fg' }), h('strong', { class: 'grow' }, a), UI.chip('Re-check needed')];
+        if (!UI.isB) return h('li', { class: 'list-row', style: { borderColor: 'var(--recheck-border)' } }, kids);
+        /* Design B: each result is a link to where it is re-checked. */
+        const p = T.placeOf(store.views.exam(examId), a);
+        return h('li', null, h('button', { type: 'button', class: 'list-row', style: { borderColor: 'var(--recheck-border)', width: '100%', cursor: 'pointer', font: 'inherit', textAlign: 'left', background: 'var(--bg-surface)' },
+          title: 'Go to ' + a, onClick: () => { close(); T.jump(examId, p.tab, p.target, p.q); } }, kids, icon('chevron-right', 18)));
+      })),
       h('div', { class: 'dialog__foot' }, UI.button({ label: 'Undo correction', variant: 'ghost', onClick: () => { A.undo(); close(); UI.toast('Correction undone.', { tone: 'info' }); } }),
         UI.button({ label: 'Re-check now', icon: 'arrow-right', onClick: () => { close(); T.selected[examId] = q; UI.go('#/teacher/review/' + examId + '/questions'); } }))]);
   };
@@ -78,6 +144,7 @@
       .concat(conf.filter(g => g.kind === 'weakness').map(g => ['target', 'Weakness: ' + g.label]))
       .concat(conf.filter(g => g.kind === 'redflag').map(g => ['flag', g.childLabel + ' (your confirmed red flag)']))
       .concat(ex.practiceApproved ? [['book', 'Practice: ' + t.practice.title]] : []);
+    if (UI.isB && t.practice && !ex.practiceApproved) items.push(['book', 'No practice this time (you chose "Not this time")']);   // Design B: always say what happens to practice
     const first = T.firstName(ex.studentId);
     UI.dialog(close => [h('h2', null, 'Release results to ' + first + '?'), h('p', { class: 'secondary' }, first + ' will be notified and will see:'),
       h('ul', { class: 'stack-sm', style: { listStyle: 'none', padding: 0, margin: 0 } }, items.map(([ic, l]) => h('li', { class: 'row' }, h('span', { style: { color: 'var(--text-brand)' } }, icon(ic, 20)), l))),
@@ -106,7 +173,16 @@
         h('div', { class: 'row' }, h('strong', { style: { fontSize: 'var(--fs-h2)' } }, total + ' / ' + t.max), h('span', { class: 'secondary' }, '(' + UI.pct(total, t.max) + '%)'),
           ex.stage === 'graded' ? UI.pill('AI suggested, you confirm', 'brand', 'sparkle') : null,
           ex.released && total !== ex.released.score ? UI.pill('was ' + ex.released.score + ' / ' + t.max, 'recheck', 'refresh') : null)));
-    if (ex.stage === 'graded') {
+    if (UI.isB && ex.stage !== 'released') {
+      /* Design B: a "What's left" checklist instead of a count, and practice must be decided before release. */
+      const items = T.todo(ex); const left = items.filter(i => !i.done).length;
+      if (items.length) bar.appendChild(todoList(ex, items));
+      if (ex.stage === 'graded') bar.appendChild(UI.button({ label: 'Confirm grades and release', icon: 'check', disabled: left > 0 || !A.canRelease(ex.id).ok, onClick: () => releaseDialog(ex) }));
+      else bar.appendChild(UI.button({ label: 'Notify student of change', icon: 'send', disabled: left > 0, onClick: () => noteDialog(ex) }));
+    } else if (UI.isB) {
+      bar.appendChild(h('p', { class: 'small secondary' }, 'Released ' + UI.day(ex.releasedAt) + '.'));
+      bar.appendChild(UI.button({ label: 'Correct a misread', icon: 'edit', variant: 'secondary', onClick: () => misreadDialog(ex) }));
+    } else if (ex.stage === 'graded') {
       const can = A.canRelease(ex.id);
       if (!can.ok) bar.appendChild(h('p', { class: 'small secondary', id: 'release-hint' }, can.reason));
       bar.appendChild(UI.button({ label: 'Confirm grades and release', icon: 'check', disabled: !can.ok, describedBy: 'release-hint', onClick: () => releaseDialog(ex) }));

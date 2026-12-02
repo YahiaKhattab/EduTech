@@ -137,3 +137,25 @@
 /* Keep toasts above the sticky total bar so they never cover "Confirm grades and release". */
 body:has(.total-bar) .toasts { bottom: 112px; }
 @media (max-width: 640px) { body:has(.total-bar) .toasts { bottom: var(--s-6); } }
+
+/* ---------- Design B (Prototype Evaluation, ?design=B). Design A never matches these rules. ---------- */
+/* B4: one quiet confirmation in the top-right corner, under the menu bar: away from the work area, the sticky bar and dialogs. */
+html[data-design="B"] .toasts, html[data-design="B"] body:has(.total-bar) .toasts { top: 84px; right: var(--s-6); bottom: auto; left: auto; transform: none; width: min(380px, calc(100% - 48px)); }
+html[data-design="B"] .toast { font-weight: 500; }
+/* B1: the "What's left" checklist in the sticky bar. */
+.todo { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s-2); flex: 1 1 360px; }
+html[data-design="B"] .total-bar > .grow { flex: 0 0 auto; }
+html[data-design="B"] #practice-card .card__head { flex-wrap: wrap; gap: var(--s-2); }
+.todo__label { font-weight: 600; }
+.todo__item { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px; border-radius: 999px; font: inherit; font-size: var(--fs-small, 14px); font-weight: 600; cursor: pointer;
+  border: 1.5px solid var(--border-focus); background: var(--bg-surface, #fff); color: var(--text-brand); }
+.todo__item:hover { background: var(--brand-subtle); }
+.todo__item--recheck { border-color: var(--recheck-border); color: var(--recheck-fg); background: var(--recheck-bg); }
+.todo__item--done { border-color: transparent; background: var(--success-bg); color: var(--success-fg); cursor: default; }
+.todo__item--done:hover { background: var(--success-bg); }
+.b-flash { animation: b-flash 1.6s ease-out; }
+@keyframes b-flash { 0%, 40% { box-shadow: 0 0 0 4px var(--text-brand); } 100% { box-shadow: 0 0 0 4px transparent; } }
+/* B2: the list of answers in "Correct a misread". */
+.misread-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); max-height: 56vh; overflow: auto; }
+.misread-row { display: grid; grid-template-columns: 44px 1fr 1fr auto; align-items: center; gap: var(--s-3); padding: 10px 12px; border: 1px solid var(--border-default); border-radius: var(--r-md); }
+.misread-row .hand { font-size: 20px; }
