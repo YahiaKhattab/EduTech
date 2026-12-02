@@ -40,6 +40,8 @@
     return h('span', { class: 'hand' + (german ? ' hand--de' : '') }, text);
   }
 
+  T.handwriting = handwriting;
+
   /* The scanned page: printed questions + the student's handwriting (what is really on the paper).
      marks: { [q]: 'doubtful' | 'focus' | 'resolved' | 'recheck' }, numbers: { [q]: 1 } (tags), only: [q] (crop). */
   T.paper = function (ex, o) {

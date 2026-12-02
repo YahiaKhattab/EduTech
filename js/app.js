@@ -82,7 +82,7 @@
     let page;
     try { page = def.render(param); }
     catch (e) { console.error(e); page = h('main', { class: 'page' }, h('p', null, 'Something went wrong on this screen. Try Reset demo.')); }
-    UI.append(root, [demoBar(role), nav(role, path), page]);
+    UI.append(root, [UI.study ? null : demoBar(role), nav(role, path), page]);   // study mode (?study=1) hides the demo controls
     document.title = (def.title ? (typeof def.title === 'function' ? def.title(param) : def.title) + ' · ' : '') + 'EduTech';
   }
   UI.render = render;
@@ -91,6 +91,6 @@
   store.subscribe(() => render());
   window.addEventListener('hashchange', () => { bellOpen = false; render(); window.scrollTo(0, 0); });
   document.addEventListener('click', () => { if (bellOpen) { bellOpen = false; render(); } });
-  if (!location.hash) location.hash = '#/student/home';
+  if (!location.hash) location.hash = UI.study ? '#/teacher/home' : '#/student/home';
   render();
 })();

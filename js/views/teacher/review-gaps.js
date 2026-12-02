@@ -25,8 +25,9 @@
       body = 'Evidence changed: it was based on ' + qs(g.basedOn) + '. With your correction, ' + (g.newBasedOn.length ? 'only ' + qs(g.newBasedOn) + ' still show' + (g.newBasedOn.length === 1 ? 's' : '') + ' it.' : 'no question shows it any more.');
       why = g.kind === 'redflag' ? 'Decide whether ' + first + ' still needs extra support with less evidence.' : 'Decide whether to keep it.';
       actions = [UI.button({ label: g.kind === 'redflag' ? 'Keep red flag' : 'Keep ' + kindLabel.toLowerCase(), onClick: () => T.done(A.resolveGap(ex.id, g.id, 'keep'), kindLabel + ' kept.') }),
-        UI.button({ label: 'Remove', variant: 'ghost', onClick: () => T.askReason({ title: 'Remove this ' + kindLabel.toLowerCase() + '?', text: g.label + '. Say why, so it is clear later.', confirm: 'Remove',
-          options: ['The remaining evidence is not enough', 'It was caused by the misread'], onConfirm: reason => T.done(A.resolveGap(ex.id, g.id, 'remove', reason), kindLabel + ' removed.') }) })];
+        /* Design B uses one word for rejecting a suggestion ("Dismiss"), as at the first check; A says "Remove" here. */
+        UI.button({ label: UI.isB ? 'Dismiss' : 'Remove', variant: 'ghost', onClick: () => T.askReason({ title: (UI.isB ? 'Dismiss' : 'Remove') + ' this ' + kindLabel.toLowerCase() + '?', text: g.label + '. Say why, so it is clear later.', confirm: UI.isB ? 'Dismiss' : 'Remove',
+          options: ['The remaining evidence is not enough', 'It was caused by the misread'], onConfirm: reason => T.done(A.resolveGap(ex.id, g.id, 'remove', reason), kindLabel + (UI.isB ? ' dismissed.' : ' removed.')) }) })];
     } else if (g.status === 'suggested') {
       chip = UI.chip('AI suggestion');
       body = g.kind === 'recurring' ? (g.note || '') : 'Found in ' + qs(g.basedOn) + (g.kind === 'redflag' && g.note ? ', ' + g.note : '') + '.';
@@ -43,7 +44,7 @@
       chip = UI.chip(g.kind === 'redflag' ? 'Flag dismissed' : 'Flag dismissed', false, 'Dismissed');
       body = 'Reason: ' + (g.reason || '—');
     }
-    return h('section', { class: 'card gap' + (g.recheck ? ' gap--recheck' : '') + (g.status === 'dismissed' ? ' gap--dismissed' : '') },
+    return h('section', { id: 'gap-' + g.id, class: 'card gap' + (g.recheck ? ' gap--recheck' : '') + (g.status === 'dismissed' ? ' gap--dismissed' : '') },
       h('div', { class: 'row' }, UI.badge(ic, { size: 'sm', iconSize: 20, bg, fg }), h('div', { class: 'grow' }, h('span', { class: 'small secondary', style: { fontWeight: 600 } }, kindLabel), h('h3', null, g.label)), chip),
       body ? h('p', { class: 'secondary' }, body) : null,
       why ? h('div', { class: 'callout callout--info', style: { padding: '8px 12px' } }, h('span', { style: { color: g.recheck ? 'var(--recheck-fg)' : 'var(--text-brand)' } }, icon(g.recheck ? 'refresh' : 'sparkle', 16)), h('span', { class: 'small' }, why)) : null,
