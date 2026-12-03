@@ -32,10 +32,20 @@
     let flag = r.flagNote;
     let flagTone = /re-check/.test(flag || '') ? 'recheck' : /Red flag/.test(flag || '') ? 'danger' : /doubtful/.test(flag || '') ? 'warning' : 'neutral';
     if (r.stage === 'sent') { flag = 'Reading the text…'; flagTone = 'info'; }
-    return h('tr', null,
+    /* Design B: the exam you just released or sent a note for is highlighted, so you can see what changed. */
+    const last = UI.isB && r.live && UI.teacher.lastAction && UI.teacher.lastAction.examId === r.examId ? UI.teacher.lastAction : null;
+    /* Design B: a released exam offers "Correct a misread" right here, next to View. */
+    if (UI.isB && r.live && r.stage === 'released') return h('tr', { class: last ? 'b-updated' : null },
       h('td', null, h('div', { class: 'row' }, h('span', { class: 'avatar avatar--sm' }, initials),
         h('div', null, h('strong', null, r.student), h('div', { class: 'small secondary' }, r.subject + ' · ' + r.title)))),
-      h('td', null, UI.chip(r.status)),
+      h('td', null, h('div', { class: 'stack-sm', style: { justifyItems: 'start' } }, UI.chip(r.status), last ? UI.pill(last.label, 'brand', 'check') : null)),
+      h('td', null, flag ? UI.pill(flag, flagTone, flagTone === 'recheck' ? 'refresh' : flagTone === 'danger' ? 'flag' : flagTone === 'warning' ? 'alert' : flagTone === 'info' ? 'clock' : 'check') : h('span', { class: 'muted' }, '—')),
+      h('td', { class: 'num' }, h('div', { class: 'b-actions' }, UI.button({ label: 'View', variant: 'secondary', href: act.href }),
+        UI.button({ label: 'Correct a misread', icon: 'edit', variant: 'secondary', onClick: () => UI.teacher.misreadDialog(store.views.exam(r.examId)) }))));
+    return h('tr', { class: last ? 'b-updated' : null },
+      h('td', null, h('div', { class: 'row' }, h('span', { class: 'avatar avatar--sm' }, initials),
+        h('div', null, h('strong', null, r.student), h('div', { class: 'small secondary' }, r.subject + ' · ' + r.title)))),
+      h('td', null, last ? h('div', { class: 'stack-sm', style: { justifyItems: 'start' } }, UI.chip(r.status), UI.pill(last.label, 'brand', 'check')) : UI.chip(r.status)),
       h('td', null, flag ? UI.pill(flag, flagTone, flagTone === 'recheck' ? 'refresh' : flagTone === 'danger' ? 'flag' : flagTone === 'warning' ? 'alert' : flagTone === 'info' ? 'clock' : 'check') : h('span', { class: 'muted' }, '—')),
       h('td', { class: 'num' }, act.demoOnly
         ? UI.button({ label: act.label, variant: r.status === 'Reviewed' ? 'secondary' : 'primary', onClick: UI.teacher.demoOnly })
@@ -94,7 +104,8 @@
             h('span', null, h('span', { class: 'secondary', style: { display: 'block', fontWeight: 600 } }, label),
               h('span', { class: 'summary__count' }, String(v.counts[label] || 0)), h('span', { class: 'small muted', style: { display: 'block' } }, hint))))),
 
-        h('div', { class: 'cols' },
+        /* Design B: the queue gets the full width (one line per exam, room for both actions); messages move below it. */
+        h('div', { class: 'cols' + (UI.isB ? ' b-stack' : '') },
           h('section', { class: 'card card--flush' },
             h('div', { class: 'card__head', style: { padding: '16px 20px' } }, h('h2', { style: { fontSize: 'var(--fs-h3)' } }, filter ? filter : 'Needs attention first'),
               filter ? h('button', { type: 'button', class: 'link-btn', onClick: () => { filter = null; UI.render(); } }, 'Show all') : null),

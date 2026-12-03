@@ -83,7 +83,9 @@
           return h('div', { class: 'check-item' + (cur ? ' check-item--current' : '') },
             h('div', { class: 'row row--wrap' },
               h('span', { class: 'word__tag word__tag--lg' + (a.resolved ? ' is-done' : cur ? ' is-current' : '') }, a.resolved ? icon('check', 14) : String(i + 1)),
-              h('div', { class: 'grow' }, h('strong', null, 'Question ' + a.q), h('div', { class: 'small secondary' }, a.resolved ? 'Checked: "' + a.text + '"' : 'Not sure: ' + a.doubt.why))),
+              h('div', { class: 'grow' }, h('strong', null, 'Question ' + a.q), h('div', { class: 'small secondary' }, a.resolved ? 'Checked: "' + a.text + '"' : 'Not sure: ' + a.doubt.why)),
+              /* Design B: the handwriting is shown right next to the choice, so the eye does not travel to the scan and back. */
+              UI.isB ? h('div', { class: 'b-crop', title: 'On the paper' }, h('span', { class: 'caption secondary' }, 'On the paper'), UI.teacher.handwriting(a.truth, german)) : null),
             h('div', { class: 'row row--wrap check-item__opts' }, a.doubt.options.map(opt => UI.button({ label: opt, icon: a.resolved && a.text === opt ? 'check' : null, variant: a.resolved && a.text === opt ? 'primary' : 'secondary',
                 onClick: () => { const r = A.resolveWord(ex.id, a.q, opt); if (!r.ok) UI.toast(r.reason, { tone: 'recheck' }); } })),
                 UI.button({ label: 'Other…', variant: 'ghost', onClick: () => { editing[ex.id] = { q: a.q, value: a.text.replace(/\?/g, ''), doubt: true }; UI.render(); } })),
@@ -96,6 +98,18 @@
         h('p', { class: 'grow secondary small', id: 'confirm-hint' }, left ? 'Check all ' + UI.plural(left, 'highlighted word') + ' to continue.' : 'All words checked.'),
         UI.button({ label: 'Confirm text and continue', icon: 'arrow-right', disabled: !!left, describedBy: 'confirm-hint', onClick: () => confirm(ex) }));
 
+      if (UI.isB) {
+        /* Design B: the words to check come first (visible without scrolling), and the count and Confirm button stay in a bar at the bottom of the screen. */
+        const bar = h('div', { class: 'total-bar b-verify-bar' },
+          UI.button({ label: 'Back', variant: 'ghost', href: '#/teacher/home' }),
+          h('div', { class: 'grow' }, h('strong', null, done + ' of ' + doubts.length + ' words checked'),
+            h('div', { class: 'b-progress', 'aria-hidden': 'true' }, h('i', { style: { width: (100 * done / (doubts.length || 1)) + '%' } }))),
+          h('p', { class: 'small secondary', id: 'confirm-hint', style: { flex: '1 1 auto', textAlign: 'right' } }, left ? 'Check ' + UI.plural(left, 'more word') + ' to continue.' : 'All words checked.'),
+          UI.button({ label: 'Confirm text and continue', icon: 'arrow-right', disabled: !!left, describedBy: 'confirm-hint', onClick: () => confirm(ex) }));
+        page.appendChild(h('div', { class: 'verify-grid' }, scan, h('div', { class: 'stack' }, checks, extracted)));
+        page.appendChild(bar);
+        return page;
+      }
       page.appendChild(h('div', { class: 'verify-grid' }, scan, h('div', { class: 'stack' }, extracted, checks, foot)));
       return page;
     }

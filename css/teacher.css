@@ -159,3 +159,13 @@ html[data-design="B"] #practice-card .card__head { flex-wrap: wrap; gap: var(--s
 .misread-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); max-height: 56vh; overflow: auto; }
 .misread-row { display: grid; grid-template-columns: 44px 1fr 1fr auto; align-items: center; gap: var(--s-3); padding: 10px 12px; border: 1px solid var(--border-default); border-radius: var(--r-md); }
 .misread-row .hand { font-size: 20px; }
+/* B6: Verify text. */
+.b-crop { display: grid; justify-items: center; gap: 0; padding: 4px 14px; background: #FFFDF5; border: 1px solid var(--border-default); border-radius: var(--r-md); min-width: 96px; }
+.b-crop .hand { font-size: 24px; line-height: 1.2; }
+.b-verify-bar { margin-top: var(--s-6); z-index: 5; }
+.b-progress { height: 6px; width: min(240px, 100%); background: var(--bg-subtle); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+.b-progress i { display: block; height: 100%; background: var(--success-fg); transition: width .2s; }
+/* B7, B8: Home. */
+.b-actions { display: inline-flex; gap: var(--s-2); flex-wrap: wrap; justify-content: flex-end; }
+tr.b-updated > td { background: var(--brand-subtle); }
+html[data-design="B"] .cols.b-stack { grid-template-columns: 1fr; }

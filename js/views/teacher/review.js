@@ -62,6 +62,7 @@
           icon(i.recheck ? 'refresh' : 'arrow-right', 16), i.label)));
   }
   /* B2: one clear way in to correcting a misread, from the sticky bar. */
+  T.misreadDialog = misreadDialog;
   function misreadDialog(ex) {
     const t = store.state.templates[ex.templateId]; const german = t.language === 'de'; const first = T.firstName(ex.studentId);
     UI.dialog(close => [h('h2', null, 'Correct a misread'),
@@ -150,7 +151,7 @@
       h('ul', { class: 'stack-sm', style: { listStyle: 'none', padding: 0, margin: 0 } }, items.map(([ic, l]) => h('li', { class: 'row' }, h('span', { style: { color: 'var(--text-brand)' } }, icon(ic, 20)), l))),
       h('div', { class: 'callout callout--info', style: { padding: '10px 14px' } }, icon('info', 18), h('span', { class: 'small secondary' }, 'You can still correct anything later. If a released grade changes, ' + first + ' sees a short note that you approve first.')),
       h('div', { class: 'dialog__foot' }, UI.button({ label: 'Cancel', variant: 'ghost', onClick: close }),
-        UI.button({ label: 'Release results', icon: 'send', onClick: () => { const r = A.release(ex.id); close(); if (T.done(r, 'Results released to ' + first + '.', false)) UI.go('#/teacher/home'); } }))]);
+        UI.button({ label: 'Release results', icon: 'send', onClick: () => { const r = A.release(ex.id); close(); if (T.done(r, 'Results released to ' + first + '.', false)) { T.lastAction = { examId: ex.id, label: 'Released just now' }; UI.go('#/teacher/home'); } } }))]);
   }
 
   function noteDialog(ex) {
@@ -163,7 +164,7 @@
       h('div', { class: 'row' }, h('span', { class: 'field__label' }, 'Note to ' + T.firstName(ex.studentId)), UI.chip('AI suggestion')), ta,
       h('p', { class: 'small muted' }, 'Written in simple words for a Grade 4 student. You can edit it. The parent is told too.'),
       h('div', { class: 'dialog__foot' }, UI.button({ label: 'Cancel', variant: 'ghost', onClick: close }),
-        UI.button({ label: 'Approve and send', icon: 'send', onClick: () => { const r = A.approveNote(ex.id, ta.value); close(); if (T.done(r, 'Note sent to ' + T.firstName(ex.studentId) + '. The results now show what changed.', false)) UI.go('#/teacher/home'); } }))]);
+        UI.button({ label: 'Approve and send', icon: 'send', onClick: () => { const r = A.approveNote(ex.id, ta.value); close(); if (T.done(r, 'Note sent to ' + T.firstName(ex.studentId) + '. The results now show what changed.', false)) { T.lastAction = { examId: ex.id, label: 'Note sent just now' }; UI.go('#/teacher/home'); } } }))]);
   }
 
   function bottomBar(ex) {
