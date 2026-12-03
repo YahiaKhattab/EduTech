@@ -19,16 +19,18 @@
     const last = ex.corrections.filter(c => c.q === q).pop();
     return h('section', { class: 'callout callout--recheck', id: 'recheck-' + q, 'aria-labelledby': 'rc-' + q }, h('span', { style: { color: 'var(--recheck-fg)' } }, icon('refresh', 24)),
       h('div', { class: 'stack-sm grow' },
-        h('h3', { id: 'rc-' + q, style: { color: 'var(--recheck-fg)', fontSize: 'var(--fs-body)' } }, 'Re-check: based on corrected evidence'),
-        h('p', { class: 'small' }, 'You changed the extracted text "' + last.from + '" to "' + last.to + '". The AI gave ' + m.ai + ' / ' + max + ' and its feedback using the old text. With the corrected text, the AI now suggests ' + m.suggested.mark + ' / ' + max + '.'),
-        h('p', { class: 'small secondary' }, 'New AI feedback: "' + m.suggested.feedback + '"'),
-        h('div', { class: 'row row--wrap' },
+        h('h3', { id: 'rc-' + q, style: { color: 'var(--recheck-fg)', fontSize: 'var(--fs-body)' } }, UI.isB ? 'Re-check: ' + m.ai + ' / ' + max + ' with the old text, ' + m.suggested.mark + ' / ' + max + ' with the corrected text' : 'Re-check: based on corrected evidence'),
+        UI.isB ? null : h('p', { class: 'small' }, 'You changed the extracted text "' + last.from + '" to "' + last.to + '". The AI gave ' + m.ai + ' / ' + max + ' and its feedback using the old text. With the corrected text, the AI now suggests ' + m.suggested.mark + ' / ' + max + '.'),
+        UI.isB ? null : h('p', { class: 'small secondary' }, 'New AI feedback: "' + m.suggested.feedback + '"'),
+        /* Design B: the decision comes first, the explanation after it. */
+        h('div', { class: 'row row--wrap', style: UI.isB ? { order: 0 } : null },
           UI.button({ label: 'Keep ' + T.finalMark(m) + ' / ' + max, variant: 'secondary', onClick: () => T.askReason({
             title: 'Keep ' + T.finalMark(m) + ' / ' + max + ' for Question ' + q + '?', confirm: 'Keep ' + T.finalMark(m) + ' / ' + max,
             text: 'With the corrected text the AI thinks the answer earns ' + m.suggested.mark + ' / ' + max + '. Say why you keep the old mark. It is saved in the history.',
             options: ['The answer on the paper is still not clear enough', 'The working does not show the right method'],
             onConfirm: reason => T.done(A.resolveMark(ex.id, q, 'keep', reason), 'Kept ' + T.finalMark(m) + ' / ' + max + ' for Question ' + q + '.') }) }),
-          UI.button({ label: 'Change to ' + m.suggested.mark + ' / ' + max, onClick: () => T.done(A.resolveMark(ex.id, q, 'change'), 'Question ' + q + ' changed to ' + m.suggested.mark + ' / ' + max + '.') }))));
+          UI.button({ label: 'Change to ' + m.suggested.mark + ' / ' + max, onClick: () => T.done(A.resolveMark(ex.id, q, 'change'), 'Question ' + q + ' changed to ' + m.suggested.mark + ' / ' + max + '.') })),
+        UI.isB ? h('p', { class: 'small' }, 'You changed "' + last.from + '" to "' + last.to + '". New AI feedback: "' + m.suggested.feedback + '"') : null));
   }
 
   /* Design B: practice is a decision like the other AI suggestions (Approve practice / Not this time), and release waits for it. */

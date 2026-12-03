@@ -23,13 +23,14 @@
     h('div', { class: 'dialog__foot' }, UI.button({ label: 'OK', onClick: close }))]);
 
   /* The four steps every exam goes through, with the current one highlighted. */
-  T.workflow = function (current) {
-    const steps = ['Verify text', 'AI grading', 'Review grades and flags', 'Release to student'];
+  /* extra (Design B only): a fifth step after release, e.g. "Second look", shown as the current step. */
+  T.workflow = function (current, extra) {
+    const steps = ['Verify text', 'AI grading', 'Review grades and flags', 'Release to student'].concat(extra ? [extra] : []);
     return h('ol', { class: 'workflow', 'aria-label': 'Workflow' }, steps.map((label, i) => {
       const n = i + 1; const state = n < current ? 'done' : n === current ? 'current' : 'next';
       return h('li', { class: 'workflow__step workflow__step--' + state, 'aria-current': state === 'current' ? 'step' : null },
-        h('span', { class: 'workflow__num' }, state === 'done' ? icon('check', 14) : String(n)), label,
-        i < 3 ? h('span', { class: 'workflow__arrow', 'aria-hidden': 'true' }, icon('chevron-right', 16)) : null);
+        h('span', { class: 'workflow__num' }, state === 'done' ? icon('check', 14) : extra && n === 5 ? icon('refresh', 14) : String(n)), label,
+        i < steps.length - 1 ? h('span', { class: 'workflow__arrow', 'aria-hidden': 'true' }, icon('chevron-right', 16)) : null);
     }));
   };
 

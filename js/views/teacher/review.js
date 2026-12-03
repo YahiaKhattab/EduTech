@@ -215,7 +215,8 @@
       page.appendChild(h('div', { class: 'page__head' }, h('div', null, h('h1', null, 'Grade review'),
         h('p', { class: 'secondary' }, T.studentName(ex.studentId) + ' · ' + t.subject + ' · ' + t.title + (ex.releasedAt ? ' · Released ' + UI.day(ex.releasedAt) : ''))),
         UI.chip(ex.stage === 'released' ? 'Reviewed' : ex.stage === 'recheck' || openMarks + openGaps ? 'Re-check needed' : 'To review', true)));
-      page.appendChild(T.workflow(ex.stage === 'released' ? 5 : 3));
+      /* Design B: during a re-check after release, "Release to student" shows as done (Omar already has his results) and a "Second look" step is current. */
+      page.appendChild(UI.isB && ex.stage === 'recheck' ? T.workflow(5, 'Second look: re-check and notify') : T.workflow(ex.stage === 'released' ? 5 : 3));
 
       const badge = { questions: openMarks ? [openMarks + ' to re-check', 'recheck'] : null,
         gaps: openGaps ? [openGaps + ' to re-check', 'recheck'] : undecided ? [undecided + ' to decide', 'brand'] : ex.gaps.length ? ['Decided', 'success'] : null,
