@@ -48,7 +48,8 @@
           editable ? h('button', { type: 'button', class: 'link-btn', onClick: () => T.done(A.approvePractice(ex.id, !ex.practiceApproved), ex.practiceApproved ? 'No practice this time.' : 'Practice approved for ' + first + '.') }, 'Change') : null));
   }
 
-  T.reviewTabs.questions = function (ex) {
+  T.reviewTabs.questions = function (ex, opts) {
+    opts = opts || {};
     const t = store.state.templates[ex.templateId];
     const firstRecheck = Object.entries(ex.marks).find(([, m]) => m.recheck);
     let sel = T.selected[ex.id] || (firstRecheck ? Number(firstRecheck[0]) : (t.questions.find(qi => ex.marks[qi.q].ai < qi.max) || t.questions[0]).q);
@@ -97,7 +98,13 @@
       h('label', { class: 'field' }, h('span', { class: 'field__label row' }, 'Feedback for ' + T.firstName(ex.studentId), m.feedback ? UI.chip('Teacher confirmed') : UI.chip('AI suggestion')), fb,
         h('span', { class: 'field__help' }, editable ? 'You can edit this text. ' + T.firstName(ex.studentId) + ' sees it only after you release.' : 'Released. To change it, correct the text or reopen with a correction.')));
 
-    /* Right column: overall feedback and practice */
+    if (opts.noSide) return h('div', { class: 'review-grid b-grid-2' }, list, center);   // Design B guided review: feedback and practice get their own step
+    return h('div', { class: 'review-grid' }, list, center, T.reviewSide(ex));
+  };
+
+  /* Right column: overall feedback and practice (its own step in the Design B guided review). */
+  T.reviewSide = function (ex) {
+    const t = store.state.templates[ex.templateId]; const editable = T.editable(ex);
     const overall = h('textarea', { class: 'textarea', rows: '7', disabled: !editable, 'aria-label': 'Overall feedback',
       onChange: e => T.done(A.setOverallFeedback(ex.id, e.target.value), 'Overall feedback saved.') }, ex.overallFeedback);
     const right = h('div', { class: 'stack' },
@@ -108,7 +115,6 @@
           h('div', null, h('strong', { class: 'small' }, t.practice.title), h('div', { class: 'small secondary' }, t.practice.size))),
         h('label', { class: 'checkbox' + (editable ? '' : ' checkbox--disabled') }, h('input', { type: 'checkbox', checked: ex.practiceApproved, disabled: !editable,
           onChange: e => T.done(A.approvePractice(ex.id, e.target.checked), e.target.checked ? 'Practice approved for ' + T.firstName(ex.studentId) + '.' : 'Practice removed.') }), 'Approve for ' + T.firstName(ex.studentId))) : null);
-
-    return h('div', { class: 'review-grid' }, list, center, right);
+    return right;
   };
 })();

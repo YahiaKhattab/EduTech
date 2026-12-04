@@ -169,3 +169,16 @@ html[data-design="B"] #practice-card .card__head { flex-wrap: wrap; gap: var(--s
 .b-actions { display: inline-flex; gap: var(--s-2); flex-wrap: wrap; justify-content: flex-end; }
 tr.b-updated > td { background: var(--brand-subtle); }
 html[data-design="B"] .cols.b-stack { grid-template-columns: 1fr; }
+/* Guided review (Design B): one step per stage instead of tabs. */
+.b-steps { list-style: none; margin: 0 0 var(--s-6); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--s-2); }
+.b-step { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; row-gap: 4px; align-items: center; padding: 10px 14px; border: 1.5px solid var(--border-default); border-radius: var(--r-md); background: var(--bg-surface, #fff); text-decoration: none; color: var(--text-primary); height: 100%; }
+.b-step:hover { border-color: var(--border-focus); }
+.b-step .pill, .b-step .chip { grid-column: 2; justify-self: start; }
+.b-step__num { grid-row: 1 / span 2; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--bg-subtle); font-weight: 700; font-size: 14px; color: var(--text-secondary); }
+.b-step__label { font-weight: 600; }
+.b-step.is-current { border: 2px solid var(--brand); background: var(--brand-subtle); }
+.b-step.is-current .b-step__num { background: var(--brand); color: #fff; }
+.b-step.is-done .b-step__num { background: var(--success-bg); color: var(--success-fg); }
+.b-grid-2 { grid-template-columns: minmax(180px, 220px) minmax(0, 1fr) !important; }
+.b-final { max-width: 760px; }
+a.todo__item { text-decoration: none; }
