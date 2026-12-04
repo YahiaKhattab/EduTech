@@ -43,7 +43,7 @@
     if (ex.stage === 'graded') {
       ex.gaps.forEach(g => add(g.recheck ? { key: 'g' + g.id, label: KIND_LABEL[g.kind], tab: 'gaps', target: 'gap-' + g.id, open: true, recheck: true }
         : { key: 'g' + g.id, label: KIND_LABEL[g.kind], tab: 'gaps', target: 'gap-' + g.id, open: g.status === 'suggested' }));
-      if (t.practice) add({ key: 'practice', label: 'Practice', tab: 'questions', target: 'practice-card', open: !ex.practiceDecided });
+      if (t.practice) add({ key: 'practice', label: 'Practice', tab: 'feedback', target: 'practice-card', open: !ex.practiceDecided });
     } else if (ex.stage === 'recheck') {
       const since = ex.changeNotes.length ? ex.changeNotes[ex.changeNotes.length - 1].at : ex.releasedAt;
       ex.corrections.filter(c => c.phase === 'after release' && c.at >= since).forEach(c => c.affected.forEach(a => add(Object.assign(placeOf(ex, a), { recheck: true }))));
@@ -138,6 +138,16 @@
         UI.button({ label: 'Re-check now', icon: 'arrow-right', onClick: () => { close(); T.selected[examId] = q; UI.go('#/teacher/review/' + examId + '/questions'); } }))]);
   };
 
+  function releaseItems(ex) {
+    const t = store.state.templates[ex.templateId]; const total = T.total(ex);
+    const conf = ex.gaps.filter(g => g.status === 'confirmed');
+    const items = [['file', 'Grade: ' + total + ' / ' + t.max + ' (' + UI.pct(total, t.max) + '%)'], ['message', 'Your feedback on ' + t.questions.length + ' questions']]
+      .concat(conf.filter(g => g.kind === 'weakness').map(g => ['target', 'Weakness: ' + g.label]))
+      .concat(conf.filter(g => g.kind === 'redflag').map(g => ['flag', g.childLabel + ' (your confirmed red flag)']))
+      .concat(ex.practiceApproved ? [['book', 'Practice: ' + t.practice.title]] : []);
+    if (t.practice && !ex.practiceApproved) items.push(['book', ex.practiceDecided ? 'No practice this time (you chose "Not this time")' : 'Practice: not decided yet']);
+    return items;
+  }
   function releaseDialog(ex) {
     const t = store.state.templates[ex.templateId]; const total = T.total(ex);
     const conf = ex.gaps.filter(g => g.status === 'confirmed');
@@ -196,6 +206,106 @@
     return bar;
   }
 
+
+  /* ---------- Design B: guided review (one step per stage instead of three tabs) ---------- */
+  T.visited = {};
+  T.noteDraft = {};
+  function guidedSteps(ex) {
+    const t = store.state.templates[ex.templateId]; const first = T.firstName(ex.studentId);
+    if (ex.stage === 'recheck') {
+      const items = T.todo(ex); const steps = [];
+      const qi = items.filter(i => i.tab === 'questions'), gi = items.filter(i => i.tab === 'gaps');
+      if (qi.length) steps.push({ id: 'questions', label: 'Re-check marks', open: qi.filter(i => !i.done).length, kind: 'recheck' });
+      if (gi.length) steps.push({ id: 'gaps', label: 'Re-check gaps and flags', open: gi.filter(i => !i.done).length, kind: 'recheck' });
+      steps.push({ id: 'notify', label: 'Notify ' + first, final: true });
+      return steps;
+    }
+    const undecided = ex.gaps.filter(g => g.status === 'suggested').length; const gapRe = ex.gaps.filter(g => g.recheck).length;
+    const markRe = Object.values(ex.marks).filter(m => m.recheck).length;
+    return [
+      { id: 'questions', label: 'Check the marks', open: markRe, kind: 'recheck', look: !(T.visited[ex.id] || {}).questions, hint: 'Look over ' + t.questions.length + ' marks' },
+      { id: 'gaps', label: 'Gaps and flags', open: undecided + gapRe, kind: gapRe ? 'recheck' : 'decide' },
+      t.practice ? { id: 'feedback', label: 'Feedback and practice', open: ex.practiceDecided ? 0 : 1, kind: 'decide' } : { id: 'feedback', label: 'Feedback', open: 0 },
+      { id: 'release', label: 'Release to ' + first, final: true }
+    ];
+  }
+  const stepDone = s => !s.final && !s.open && !s.look;
+  function stepper(ex, steps, cur) {
+    return h('ol', { class: 'b-steps', 'aria-label': 'Review steps' }, steps.map((s, i) => {
+      const done = stepDone(s);
+      const pill = s.final ? null : s.open ? UI.pill(s.open + (s.kind === 'recheck' ? ' to re-check' : ' to decide'), s.kind === 'recheck' ? 'recheck' : 'brand')
+        : done ? UI.pill('Done', 'success', 'check') : UI.pill(s.hint, 'neutral');
+      return h('li', null, h('a', { class: 'b-step' + (s.id === cur ? ' is-current' : '') + (done ? ' is-done' : ''), href: '#/teacher/review/' + ex.id + '/' + s.id, 'aria-current': s.id === cur ? 'step' : null },
+        h('span', { class: 'b-step__num' }, done ? icon('check', 14) : String(i + 1)), h('span', { class: 'b-step__label' }, s.label), pill));
+    }));
+  }
+  /* The last step lists anything still open, with a link to its step. */
+  function openList(ex, steps) {
+    const open = steps.filter(s => !s.final && s.open);
+    if (!open.length) return null;
+    return h('div', { class: 'callout callout--recheck', style: { padding: '12px 14px' } }, h('span', { style: { color: 'var(--recheck-fg)' } }, icon('alert', 20)),
+      h('div', { class: 'stack-sm' }, h('strong', { class: 'small' }, 'Still to do first:'),
+        h('div', { class: 'row row--wrap' }, open.map(s => h('a', { class: 'todo__item' + (s.kind === 'recheck' ? ' todo__item--recheck' : ''), href: '#/teacher/review/' + ex.id + '/' + s.id },
+          icon('arrow-left', 16), s.label + ' · ' + s.open + (s.kind === 'recheck' ? ' to re-check' : ' to decide'))))));
+  }
+  function releaseStep(ex, steps) {
+    const first = T.firstName(ex.studentId); const ready = !steps.some(s => !s.final && s.open);
+    return h('div', { class: 'b-final' }, UI.card(null, h('h2', null, ready ? 'Ready to release' : 'Almost ready to release'), openList(ex, steps),
+      h('p', { class: 'secondary' }, 'When you release, ' + first + ' is notified and sees:'),
+      h('ul', { class: 'stack-sm', style: { listStyle: 'none', padding: 0, margin: 0 } }, releaseItems(ex).map(([ic, l]) => h('li', { class: 'row' }, h('span', { style: { color: 'var(--text-brand)' } }, icon(ic, 20)), l))),
+      h('div', { class: 'callout callout--info', style: { padding: '10px 14px' } }, icon('info', 18), h('span', { class: 'small secondary' }, 'You can still correct anything later. If a released grade changes, ' + first + ' sees a short note that you approve first.'))));
+  }
+  function notifyStep(ex, steps) {
+    const first = T.firstName(ex.studentId); const before = ex.released; const total = T.total(ex); const max = before.max;
+    const changed = before.questions.filter(bq => finalMark(ex.marks[bq.q]) !== bq.mark);
+    if (T.noteDraft[ex.id] == null) T.noteDraft[ex.id] = A.draftNote(ex.id);
+    const ta = h('textarea', { class: 'textarea', rows: '4', 'aria-label': 'Note to ' + first, onInput: e => { T.noteDraft[ex.id] = e.target.value; } }, T.noteDraft[ex.id]);
+    return h('div', { class: 'b-final' }, UI.card(null, h('h2', null, 'Tell ' + first + ' what changed'), openList(ex, steps),
+      h('div', { class: 'row row--wrap' }, changed.map(bq => h('div', { class: 'stat' }, h('span', { class: 'small secondary' }, 'Question ' + bq.q), h('strong', null, bq.mark + ' → ' + finalMark(ex.marks[bq.q]) + ' points'))),
+        h('div', { class: 'stat' }, h('span', { class: 'small secondary' }, 'Total'), h('strong', null, before.score + ' → ' + total + ' (' + before.pct + '% → ' + UI.pct(total, max) + '%)'))),
+      h('div', { class: 'row' }, h('span', { class: 'field__label' }, 'Note to ' + first), UI.chip('AI suggestion')), ta,
+      h('p', { class: 'small muted' }, 'Written in simple words for a Grade 4 student. You can edit it. The parent is told too.')));
+  }
+  function guidedBar(ex, steps, cur) {
+    const t = store.state.templates[ex.templateId]; const total = T.total(ex); const first = T.firstName(ex.studentId);
+    const i = steps.findIndex(s => s.id === cur); const prev = steps[i - 1]; const next = steps[i + 1];
+    const ready = !steps.some(s => !s.final && s.open);
+    const bar = h('div', { class: 'total-bar' },
+      h('div', { class: 'grow' }, h('span', { class: 'small secondary', style: { fontWeight: 600 } }, 'Total and final mark'),
+        h('div', { class: 'row' }, h('strong', { style: { fontSize: 'var(--fs-h2)' } }, total + ' / ' + t.max), h('span', { class: 'secondary' }, '(' + UI.pct(total, t.max) + '%)'),
+          ex.released && total !== ex.released.score ? UI.pill('was ' + ex.released.score + ' / ' + t.max, 'recheck', 'refresh') : null)),
+      h('span', { class: 'small secondary', style: { flex: '1 1 auto', textAlign: 'right' } }, i >= 0 ? 'Step ' + (i + 1) + ' of ' + steps.length : ''));
+    if (prev) bar.appendChild(UI.button({ label: 'Back', icon: 'arrow-left', variant: 'ghost', href: '#/teacher/review/' + ex.id + '/' + prev.id }));
+    if (i < 0) bar.appendChild(UI.button({ label: 'Back to the review', icon: 'arrow-left', variant: 'secondary', href: '#/teacher/review/' + ex.id }));
+    else if (next) bar.appendChild(UI.button({ label: 'Next: ' + next.label, icon: 'arrow-right', href: '#/teacher/review/' + ex.id + '/' + next.id }));
+    else if (ex.stage === 'graded') bar.appendChild(UI.button({ label: 'Release results to ' + first, icon: 'send', disabled: !ready || !A.canRelease(ex.id).ok,
+      onClick: () => { if (T.done(A.release(ex.id), 'Results released to ' + first + '.', false)) { T.lastAction = { examId: ex.id, label: 'Released just now' }; UI.go('#/teacher/home'); } } }));
+    else bar.appendChild(UI.button({ label: 'Approve and send note', icon: 'send', disabled: !ready,
+      onClick: () => { const r = A.approveNote(ex.id, T.noteDraft[ex.id]); if (T.done(r, 'Note sent to ' + first + '. The results now show what changed.', false)) { delete T.noteDraft[ex.id]; T.lastAction = { examId: ex.id, label: 'Note sent just now' }; UI.go('#/teacher/home'); } } }));
+    return bar;
+  }
+  function guidedPage(ex, stepParam, page) {
+    const steps = guidedSteps(ex);
+    const firstOpen = steps.find(s => !s.final && s.open);
+    const cur = stepParam === 'history' ? 'history' : steps.some(s => s.id === stepParam) ? stepParam : (ex.stage === 'recheck' && firstOpen ? firstOpen.id : steps[0].id);
+    if (cur !== 'questions' && cur !== 'history' && ex.stage === 'graded') { T.visited[ex.id] = { questions: true }; steps[0].look = false; }
+    page.appendChild(h('div', { class: 'row row--wrap', style: { justifyContent: 'space-between', alignItems: 'end' } },
+      h('span', { class: 'small secondary', style: { fontWeight: 600 } }, ex.stage === 'recheck' ? 'Second look in ' + steps.length + ' steps' : 'Review in ' + steps.length + ' steps'),
+      ex.corrections.length ? h('a', { class: 'link-btn row', href: '#/teacher/review/' + ex.id + '/history' }, icon('clock', 16), 'Correction history (' + ex.corrections.length + ')') : null));
+    page.appendChild(stepper(ex, steps, cur));
+    const s = steps.find(x => x.id === cur);
+    let body;
+    if (cur === 'history') body = T.reviewTabs.history(ex);
+    else if (cur === 'questions') body = T.reviewTabs.questions(ex, { noSide: true });
+    else if (cur === 'gaps') body = T.reviewTabs.gaps(ex);
+    else if (cur === 'feedback') body = h('div', { class: 'b-final' }, T.reviewSide(ex));
+    else if (cur === 'release') body = releaseStep(ex, steps);
+    else body = notifyStep(ex, steps);
+    page.appendChild(h('div', { role: 'region', 'aria-label': s ? s.label : 'Correction history' }, body));
+    page.appendChild(guidedBar(ex, steps, cur));
+    return page;
+  }
+
   UI.route('teacher/review', {
     role: 'teacher', title: 'Grade review',
     render(param) {
@@ -217,6 +327,8 @@
         UI.chip(ex.stage === 'released' ? 'Reviewed' : ex.stage === 'recheck' || openMarks + openGaps ? 'Re-check needed' : 'To review', true)));
       /* Design B: during a re-check after release, "Release to student" shows as done (Omar already has his results) and a "Second look" step is current. */
       page.appendChild(UI.isB && ex.stage === 'recheck' ? T.workflow(5, 'Second look: re-check and notify') : T.workflow(ex.stage === 'released' ? 5 : 3));
+
+      if (UI.isB && ex.stage !== 'released') return guidedPage(ex, tabParam, page);   // Design B: guided review
 
       const badge = { questions: openMarks ? [openMarks + ' to re-check', 'recheck'] : null,
         gaps: openGaps ? [openGaps + ' to re-check', 'recheck'] : undecided ? [undecided + ' to decide', 'brand'] : ex.gaps.length ? ['Decided', 'success'] : null,
