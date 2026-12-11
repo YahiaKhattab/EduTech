@@ -6,6 +6,10 @@
   const routes = {};
 
   UI.route = (path, def) => { routes[path] = def; };
+  /* Version "Legacy": the first student view, kept to show the upgrade. Used only when UI.design is 'L'. */
+  const legacy = {};
+  UI.legacyRoute = (path, def) => { legacy[path] = def; };
+  const pick = path => (UI.design === 'L' && legacy[path]) ? legacy[path] : routes[path];
   UI.roles = () => [...new Set(Object.values(routes).map(r => r.role))];
   UI.go = hash => { if (location.hash === hash) UI.render(); else location.hash = hash; };
 
@@ -14,9 +18,9 @@
     const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     const path = parts.slice(0, 2).join('/');
     const param = parts.slice(2).map(decodeURIComponent).join('/') || null;
-    if (routes[path]) return { path, param, def: routes[path] };
+    if (routes[path]) return { path, param, def: pick(path) };
     const role = UI.roles().includes(parts[0]) ? parts[0] : 'student';
-    return { path: role + '/home', param: null, def: routes[role + '/home'], redirected: true };
+    return { path: role + '/home', param: null, def: pick(role + '/home'), redirected: true };
   };
 
   /* Where a notification link opens. Views for later parts are listed already. */

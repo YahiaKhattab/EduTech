@@ -22,13 +22,14 @@
       h('span', { class: 'demo-bar__label' }, 'Demo · view as'),
       h('div', { class: 'role-switch', role: 'group', 'aria-label': 'Choose a role' },
         ROLES.map(r => h('button', { type: 'button', 'aria-pressed': String(r.id === role), disabled: !ready.includes(r.id),
-          title: ready.includes(r.id) ? null : 'Coming in a later part', onClick: () => UI.go('#/' + r.id + '/home') }, r.label))),
+          title: ready.includes(r.id) ? null : 'Coming in a later part', onClick: () => { if (UI.design === 'L' && r.id !== 'student') UI.setDesign('A'); UI.go('#/' + r.id + '/home'); } }, r.label))),
       /* Prototype Evaluation: one switch for the whole app. A = the screens as submitted in Milestone 3, B = the redesign. */
       h('span', { class: 'demo-bar__label' }, 'Version'),
       h('div', { class: 'role-switch', role: 'group', 'aria-label': 'Choose a version' },
-        ['A', 'B'].map(d => h('button', { type: 'button', 'aria-pressed': String(d === UI.design),
-          title: d === 'A' ? 'Version A: the screens as submitted in Milestone 3' : 'Version B: the redesign after the heuristic evaluation',
-          onClick: () => { UI.setDesign(d); UI.render(); } }, d))),
+        (role === 'student' ? ['L', 'A', 'B'] : ['A', 'B']).map(d => h('button', { type: 'button', 'aria-pressed': String(d === UI.design),
+          title: d === 'L' ? 'Legacy: the first student view (Part 1), before the Student New redesign'
+            : d === 'A' ? 'Version A: the screens as submitted in Milestone 3' : 'Version B: the redesign after the heuristic evaluation',
+          onClick: () => { UI.setDesign(d); UI.render(); } }, d === 'L' ? 'Legacy' : d))),
       h('span', { class: 'demo-bar__spacer' }),
       UI.demoMenu ? UI.demoMenu() : null,
       h('button', { type: 'button', class: 'demo-btn', onClick: () => {
@@ -38,7 +39,22 @@
       } }, 'Reset demo'));
   }
 
+  /* Legacy student view: the original bell with a plain popover. */
+  function legacyBell(userId) {
+    const list = store.state.notifications.filter(n => n.to === userId);
+    const unread = list.filter(n => !n.read).length;
+    const wrap = h('div', { style: { position: 'relative' } });
+    wrap.appendChild(h('button', { type: 'button', class: 'icon-btn', 'aria-expanded': String(bellOpen), 'aria-label': 'Notifications' + (unread ? ', ' + unread + ' unread' : ''),
+      onClick: e => { e.stopPropagation(); bellOpen = !bellOpen; render(); } }, icon('bell', 22), unread ? h('span', { class: 'icon-btn__dot' }) : null));
+    if (bellOpen) wrap.appendChild(h('div', { class: 'popover', onClick: e => e.stopPropagation() },
+      h('div', { class: 'popover__head' }, h('h3', null, 'Notifications'),
+        unread ? h('button', { type: 'button', class: 'link-btn', onClick: () => store.actions.markRead(userId) }, 'Mark all as read') : null),
+      list.length ? list.slice(0, 6).map(n => UI.notification(n, UI.openNotification)) : h('p', { class: 'secondary', style: { padding: '8px' } }, 'Nothing new yet.')));
+    return wrap;
+  }
+
   function notificationsButton(userId) {
+    if (UI.design === 'L') return legacyBell(userId);
     const list = store.state.notifications.filter(n => n.to === userId);
     const unread = UI.S && UI.S.unreadCount ? UI.S.unreadCount(list) : list.filter(n => !n.read).length;   // Design B counts one per exam
     const wrap = h('div', { style: { position: 'relative' } });
@@ -84,6 +100,8 @@
     const { path, param, def } = UI.current();
     const role = path.split('/')[0];
     document.body.className = role;
+    /* Legacy student view: switch the Student New stylesheet off, so the screens look exactly as they did. */
+    const kit = document.querySelector('link[href*="student-kit"]'); if (kit) kit.disabled = UI.design === 'L' && role === 'student';
     UI.clear(root);
     let page;
     try { page = def.render(param); }

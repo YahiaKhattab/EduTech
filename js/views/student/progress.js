@@ -26,9 +26,9 @@
   /* Practice: what the teacher sent (student-only list), practice approved on released exams,
      and support plans. Each one opens the practice-plan pop-up. */
   function practiceItems(v) {
-    const items = v.practice.map(p => ({ plan: p, sub: p.size + ' · sent ' + UI.day(p.sentAt), done: false }))
-      .concat(v.exams.filter(e => e.results && e.results.practice).map(e => ({ plan: e.results.practice, sub: e.results.practice.size + ' · from your ' + e.subject + ' exam', done: false })))
-      .concat(v.plans.map(p => ({ plan: { title: p.topic, size: p.practice || 'Practice from your teacher', what: p.message || null, how: [] }, sub: p.status === 'finished' ? 'Finished' : (p.practice || '') + ' · sent ' + UI.day(p.sentAt), done: p.status === 'finished' })));
+    const items = v.practice.map(p => ({ plan: p, sub: p.size + ' · sent ' + UI.day(p.sentAt), done: false, at: p.sentAt }))
+      .concat(v.exams.filter(e => e.results && e.results.practice).map(e => ({ plan: e.results.practice, sub: e.results.practice.size + ' · from your ' + e.subject + ' exam', done: false, at: e.releasedAt || '' })))
+      .concat(v.plans.map(p => ({ plan: { title: p.topic, size: p.practice || 'Practice from your teacher', what: p.message || null, how: [] }, sub: p.status === 'finished' ? 'Finished' : (p.practice || '') + ' · sent ' + UI.day(p.sentAt), done: p.status === 'finished', at: p.sentAt })));
     const seen = new Set();
     return items.filter(x => { const k = x.plan.title.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
   }
@@ -54,6 +54,21 @@
           UI.button({ label: 'See plan', variant: 'secondary', onClick: () => S.practicePlan(x.plan) })))
           : h('p', { class: 's-empty-line' }, icon('book', 22), 'No practice yet.'));
 
+      /* Design B: practice split into "To do" (newest first, the newest marked New) and "Done", with a button that says what it does. */
+      const practiceB = () => {
+        const todo = practice.filter(x => !x.done).sort((a, b) => (b.at || '').localeCompare(a.at || '')); const done = practice.filter(x => x.done);
+        const item = (x, i) => h('div', { class: 's-practice' + (x.done ? ' s-practice--done' : '') },
+          h('span', { class: 's-plan__icon' }, icon(x.done ? 'check' : 'book', 24)),
+          h('div', { style: { flex: '1', minWidth: '170px' } }, h('strong', null, x.plan.title, !x.done && i === 0 && todo.length > 1 ? h('span', { class: 's-msg__new', style: { marginLeft: '8px' } }, 'Newest') : null),
+            h('span', { class: 's-caption' }, x.sub)),
+          UI.button({ label: x.done ? 'See again' : 'Start', icon: x.done ? null : 'arrow-right', variant: x.done ? 'ghost' : (i === 0 ? 'primary' : 'secondary'), onClick: () => S.practicePlan(x.plan) }));
+        return S.card({ class: 's-card', 'aria-labelledby': 'practice-title' },
+          h('h2', { id: 'practice-title' }, 'Practice from ' + S.teacher()),
+          !practice.length ? h('p', { class: 's-empty-line' }, icon('book', 22), 'No practice yet.') : null,
+          todo.length ? [h('p', { class: 's-label', style: { margin: 0 } }, 'To do · ' + todo.length), todo.map(item)] : null,
+          done.length ? [h('p', { class: 's-label', style: { margin: '8px 0 0' } }, 'Done · ' + done.length), done.map(x => item(x, -1))] : null);
+      };
+
       const working = S.card({ class: 's-card', 'aria-labelledby': 'working-title' },
         h('h2', { id: 'working-title' }, 'Things I am working on'),
         spots.length ? h('div', { class: 's-spots' }, spots.map(s => h('div', { class: 's-spot s-spot--' + (s.better ? 'better' : 'now') },
@@ -66,7 +81,7 @@
       return h('main', { class: 'page' },
         h('div', null, h('h1', null, 'My progress'), h('p', { class: 's-sub' }, 'See how your marks change, and what to practise next.')),
         marks,
-        h('div', { class: 's-cols s-cols--even' }, practiceCard, working));
+        h('div', { class: 's-cols s-cols--even' }, UI.isB ? practiceB() : practiceCard, working));
     }
   });
 })();

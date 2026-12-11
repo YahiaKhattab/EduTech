@@ -104,3 +104,9 @@ html[data-design="B"] .chart__date { display: block; color: var(--text-secondary
 html[data-design="B"] .chart__labels a { color: var(--text-brand); font-weight: 600; }
 .new-card { border: 2px solid var(--brand); background: var(--brand-subtle); }
 .new-card h2 { white-space: nowrap; flex: 1 1 auto; }
+/* Design B: on a phone, the parent's buttons, menu items and back link are at least 44 px tall (Fitts' law; WCAG 2.5.5). */
+@media (max-width: 720px) {
+  html[data-design="B"] .parent .btn, html[data-design="B"] .parent .nav__link, html[data-design="B"] .parent .back-link,
+  html[data-design="B"] .parent .child-switch, html[data-design="B"] .parent .nav__logo { min-height: 44px; }
+  html[data-design="B"] .parent .back-link { display: inline-flex; align-items: center; }
+}
