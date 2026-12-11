@@ -21,11 +21,14 @@
     return h('div', { class: 'demo-bar' },
       h('span', { class: 'demo-bar__label' }, 'Demo · view as'),
       h('div', { class: 'role-switch', role: 'group', 'aria-label': 'Choose a role' },
-        /* The teacher has two buttons, one per design (Prototype Evaluation): Teacher · A = Milestone 3 as submitted, Teacher · B = redesign. */
-        ROLES.flatMap(r => r.id !== 'teacher' ? [[r, null]] : [[r, 'A'], [r, 'B']]).map(([r, d]) => h('button', { type: 'button',
-          'aria-pressed': String(r.id === role && (!d || d === UI.design)), disabled: !ready.includes(r.id),
-          title: !ready.includes(r.id) ? 'Coming in a later part' : d === 'A' ? 'Design A: the teacher screens as submitted in Milestone 3' : d === 'B' ? 'Design B: the redesign for the evaluation' : null,
-          onClick: () => { if (d) UI.setDesign(d); if (r.id === role) UI.render(); else UI.go('#/' + r.id + '/home'); } }, d ? r.label + ' · ' + d : r.label))),
+        ROLES.map(r => h('button', { type: 'button', 'aria-pressed': String(r.id === role), disabled: !ready.includes(r.id),
+          title: ready.includes(r.id) ? null : 'Coming in a later part', onClick: () => UI.go('#/' + r.id + '/home') }, r.label))),
+      /* Prototype Evaluation: one switch for the whole app. A = the screens as submitted in Milestone 3, B = the redesign. */
+      h('span', { class: 'demo-bar__label' }, 'Version'),
+      h('div', { class: 'role-switch', role: 'group', 'aria-label': 'Choose a version' },
+        ['A', 'B'].map(d => h('button', { type: 'button', 'aria-pressed': String(d === UI.design),
+          title: d === 'A' ? 'Version A: the screens as submitted in Milestone 3' : 'Version B: the redesign after the heuristic evaluation',
+          onClick: () => { UI.setDesign(d); UI.render(); } }, d))),
       h('span', { class: 'demo-bar__spacer' }),
       UI.demoMenu ? UI.demoMenu() : null,
       h('button', { type: 'button', class: 'demo-btn', onClick: () => {
@@ -37,7 +40,7 @@
 
   function notificationsButton(userId) {
     const list = store.state.notifications.filter(n => n.to === userId);
-    const unread = list.filter(n => !n.read).length;
+    const unread = UI.S && UI.S.unreadCount ? UI.S.unreadCount(list) : list.filter(n => !n.read).length;   // Design B counts one per exam
     const wrap = h('div', { style: { position: 'relative' } });
     /* Student view: the bell shows how many messages are new and opens "Messages for you" (Student New design). */
     const btn = h('button', { type: 'button', class: 'icon-btn s-bell', 'aria-expanded': String(bellOpen), 'aria-label': 'Messages' + (unread ? ', ' + unread + ' new' : ''),

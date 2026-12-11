@@ -5,7 +5,7 @@
      ?scenario=S1|S2&start=1
                      reset the demo and load one exam, already read by the scanner and waiting for the teacher:
                      S1 = Omar Khaled · Maths · Fractions and Word Problems
-                     S2 = Karim Samir · Maths · Fractions and Sharing
+                     S2 = Lina Hassan · Maths · Fractions and Sharing
                      "start=1" is then removed from the address, so reloading the page keeps the participant's work.
    Example: index.html?design=B&study=1&scenario=S2&start=1#/teacher/home */
 (function () {
@@ -31,7 +31,7 @@
   document.documentElement.setAttribute('data-design', UI.design);
   if (UI.study) document.documentElement.setAttribute('data-study', '1');
 
-  const SCENARIOS = { S1: ['omar', 'maths-fractions'], S2: ['karim', 'maths-sharing'] };
+  const SCENARIOS = { S1: ['omar', 'maths-fractions'], S2: ['lina', 'maths-sharing'] };
   const sc = SCENARIOS[String(q.get('scenario') || '').toUpperCase()];
   if (sc && q.get('start') === '1') {
     store.init();

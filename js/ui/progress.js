@@ -31,7 +31,10 @@
     const chart = h('div', { class: 'chart', role: 'img', 'aria-label': 'Marks: ' + list.map(x => x.title + ' ' + UI.pct(x.score, x.max) + '%').join(', ') },
       list.map(x => { const p = UI.pct(x.score, x.max); return h('div', { class: 'chart__col' }, h('strong', null, p + '%'),
         h('div', { class: 'chart__bar' + (x.subject === 'English' ? ' chart__bar--english' : ''), style: { height: Math.round(p * 1.7) + 'px' } })); }));
-    const labels = h('div', { class: 'chart__labels', 'aria-hidden': 'true' }, list.map(x => h('span', null, x.title)));
+    /* Design B: each bar names its date (a chart "over time" needs the time) and links to its results when they exist. */
+    const labels = h('div', { class: 'chart__labels', 'aria-hidden': UI.isB ? null : 'true' }, list.map(x => UI.isB
+      ? h('span', null, x.href ? h('a', { href: x.href }, x.title) : x.title, h('small', { class: 'chart__date' }, x.subject + ' · ' + UI.shortDay(x.date)))
+      : h('span', null, x.title)));
     return [chart, labels];
   };
   UI.chartLegend = () => h('div', { class: 'legend' }, h('span', null, h('i'), 'Maths'), h('span', null, h('i', { class: 'english' }), 'English'));

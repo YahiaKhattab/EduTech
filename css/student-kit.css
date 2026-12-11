@@ -365,3 +365,9 @@ a.s-exam:hover, .s-exam a.s-exam__link:hover { border-color: var(--s-brand); }
   .s-chart__link { grid-area: link; position: static; justify-self: start; padding-left: 0; }
   .s-chart__legend { margin-top: 0; justify-content: flex-start; }
 }
+
+/* ---------- Design B (Prototype Evaluation, ?design=B) ---------- */
+.s-next { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.s-msg-group { display: grid; gap: 4px; }
+.s-msg-older { margin: 0 0 4px 14px; }
+html[data-design="B"] .s-card--second { margin-bottom: 4px; }

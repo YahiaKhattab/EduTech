@@ -13,8 +13,7 @@
     nour: { id: 'nour', role: 'student', name: 'Nour Ibrahim', first: 'Nour', grade: 4, className: '4B' },
     youssef: { id: 'youssef', role: 'student', name: 'Youssef Adel', first: 'Youssef', grade: 4, className: '4B' },
     mariam: { id: 'mariam', role: 'student', name: 'Mariam Fathy', first: 'Mariam', grade: 4, className: '4B' },
-    ali: { id: 'ali', role: 'student', name: 'Ali Mostafa', first: 'Ali', grade: 4, className: '4B' },
-    karim: { id: 'karim', role: 'student', name: 'Karim Samir', first: 'Karim', he: 'He', his: 'his', grade: 4, className: '4B', teacherId: 'sherin' }   // study scenario S2 only
+    ali: { id: 'ali', role: 'student', name: 'Ali Mostafa', first: 'Ali', grade: 4, className: '4B' }
   };
 
   /* ---------- The Maths exam used in every demo flow ---------- */
@@ -111,7 +110,7 @@
     { q: 4, truth: 'um acht Uhr', ocr: 'um acht Uhr' }
   ];
 
-  /* ---------- Study scenario S2 (Prototype Evaluation): Karim's parallel Maths exam ----------
+  /* ---------- Study scenario S2 (Prototype Evaluation): Lina's parallel Maths exam ----------
      Same structure as Omar's exam, so the two scenarios are equally hard: 8 questions, 25 points,
      3 doubtful words (Q2, Q3, Q4), AI total 18 / 25, 3 suggestions (weakness, recurring mistake, red flag),
      and one confident misread that affects 3 results (here Q7, in S1 it is Q5). Fixing it gives 20 / 25. */
@@ -121,7 +120,7 @@
     questions: [
       { q: 1, label: 'Multiplication: 9 × 4', text: 'What is 9 × 4?', max: 2, topic: 'Multiplication', right: '36' },
       { q: 2, label: 'Multiplication: 23 × 4', text: 'What is 23 × 4?', max: 3, topic: 'Multiplication', right: '92' },
-      { q: 3, label: 'Word problem: pencils', text: 'Karim has 5 boxes of pencils with 6 pencils in each box. How many pencils does he have?', max: 4, topic: 'Word problems', right: '30 pencils' },
+      { q: 3, label: 'Word problem: pencils', text: 'Lina has 5 boxes of pencils with 6 pencils in each box. How many pencils does she have?', max: 4, topic: 'Word problems', right: '30 pencils' },
       { q: 4, label: 'Which is bigger: 2/3 or 3/5?', max: 3, topic: 'Comparing fractions', right: '2/3 is bigger' },
       { q: 5, label: 'Put in order: 2/3, 1/6, 1/2', text: 'Put these fractions in order, from smallest to biggest: 2/3, 1/6, 1/2', max: 2, topic: 'Comparing fractions', right: '1/6, 1/2, 2/3' },
       { q: 6, label: 'Shade 3/4 of the shape', text: 'Shade 3/4 of the shape.', max: 3, topic: 'Shading fractions', right: '3 of 4 parts shaded' },
@@ -145,12 +144,12 @@
       recurring: { label: 'Thinks a bigger denominator means a bigger fraction', basedOn: [4, 5], alsoSeen: 'Also seen in the homework on 16 October and in 3 classmates this week.' },
       redFlag: { label: 'Needs additional support in fractions', childLabel: 'Extra help with fractions', extra: 'plus the same mistake in the 16 October homework',
         parentLabel: 'needs extra support in fractions', topic: 'fractions',
-        parentWhy: 'found comparing fractions with different bottom numbers difficult in his last two Maths exams' }
+        parentWhy: 'found comparing fractions with different bottom numbers difficult in her last two Maths exams' }
     },
-    overallFeedback: 'Well done with multiplication, Karim! When you compare fractions, first make the bottom numbers the same. Then compare the top numbers. Keep going!',
-    homeTip: { 'Comparing fractions': 'ask Karim which is bigger, 1/2 or 2/3 of a cake, and to explain why.' }
+    overallFeedback: 'Well done with multiplication, Lina! When you compare fractions, first make the bottom numbers the same. Then compare the top numbers. Keep going!',
+    homeTip: { 'Comparing fractions': 'ask Lina which is bigger, 1/2 or 2/3 of a cake, and to explain why.' }
   };
-  const karimSharingAnswers = [
+  const linaSharingAnswers = [
     { q: 1, truth: '36', ocr: '36' },
     { q: 2, truth: '92', ocr: '9?', doubt: { options: ['92', '98'], why: 'the 2 could be an 8' } },
     { q: 3, truth: '30 pencils', ocr: '?0 pencils', doubt: { options: ['30 pencils', '80 pencils'], why: 'the 3 could be an 8' } },
@@ -166,7 +165,7 @@
     { templateId: 'maths-fractions', studentId: 'omar', answers: omarFractionsAnswers },
     { templateId: 'deutsch-mein-tag', studentId: 'lina', answers: linaGermanAnswers },
     { templateId: 'deutsch-mein-tag', studentId: 'omar', answers: omarGermanAnswers },
-    { templateId: 'maths-sharing', studentId: 'karim', answers: karimSharingAnswers }        // study scenario S2 only (never shown in the student view)
+    { templateId: 'maths-sharing', studentId: 'lina', answers: linaSharingAnswers }        // study scenario S2 only (never shown in the student view)
   ];
 
   /* Already-finished exams (history for progress screens). Only the summary is needed. */

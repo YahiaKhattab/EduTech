@@ -49,12 +49,24 @@
       h('div', { class: 'grow', style: { flex: '1', minWidth: '240px' } },
         h('h2', { id: 'upload-title' }, n ? 'Got an exam back?' : 'All your exams are sent'),
         h('p', { class: 's-sub' }, n ? 'Take a photo of each page and send it to ' + S.teacher() + '. '
-          + (n === 1 ? 'You have 1 exam to send.' : 'You have ' + n + ' exams to send.')
+          + (n === 1 ? 'You have 1 exam to send' : 'You have ' + n + ' exams to send') + (UI.isB ? ': ' + UI.list(v.toUpload.map(a => a.subject + ' · ' + a.title)) + '.' : '.')   // Design B: name them
           : S.teacher() + ' has everything. You can follow each exam below.')),
       n ? UI.button({ label: 'Upload my exam', icon: 'camera', size: 'lg', href: '#/student/upload' }) : null);
   }
 
   function messagesCard(v) {
+    if (UI.isB) {      // Design B: one message per exam, the newest, with older ones folded under it
+      const list = v.notifications; const groups = S.groupByExam(list);
+      const unread = groups.filter(g => g.unread);
+      const top = unread.concat(groups.filter(g => !g.unread)).slice(0, 3);
+      return S.card({ class: 's-card s-msgs-card', 'aria-labelledby': 'msgs-title' },
+        h('div', { class: 's-panel__head' }, icon('bell', 26), h('h2', { id: 'msgs-title' }, 'Messages for you'),
+          unread.length ? h('span', { class: 's-count' }, unread.length + ' new') : null),
+        groups.length ? top.map(g => S.groupItem(g, list, UI.openNotification))
+          : h('p', { class: 's-empty-line' }, icon('bell', 22), 'Nothing new yet. Messages from ' + S.teacher() + ' will show up here.'),
+        groups.length > top.length ? h('div', { class: 's-panel__foot' },
+          h('button', { type: 'button', class: 'btn btn--ghost', onClick: e => { e.stopPropagation(); UI.openMessages(); } }, icon('bell', 20), 'See all messages')) : null);
+    }
     const list = v.notifications;
     const unread = list.filter(n => !n.read);
     const top = unread.concat(list.filter(n => n.read)).slice(0, 3);

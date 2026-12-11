@@ -71,7 +71,19 @@
       h('div', { class: 's-stack', style: { gap: '10px' } },
         h('h2', { id: 'score-title', class: 's-score__pct' }, r.pct + '%'),
         h('p', { class: 's-sub', style: { color: 'var(--s-ink)' } }, praise(r)),
-        h('div', { class: 's-where__chips' }, S.chip('Ready', 'Checked by ' + S.teacher()), r.note ? S.chip('Second look', 'Updated') : null)));
+        h('div', { class: 's-where__chips' }, S.chip('Ready', 'Checked by ' + S.teacher()),
+          r.note ? S.chip('Second look', UI.isB && r.note.fromScore != null ? 'Was ' + r.note.fromScore + ' / ' + r.max : 'Updated') : null)));   // Design B: the chip says what it was
+  }
+
+  /* Design B: one clear next step right under the score (the practice), instead of the last card of the side column. */
+  function nextStep(r) {
+    if (!r.practice) return null;
+    return S.card({ class: 's-card s-card--sun s-next', 'aria-labelledby': 'next-title' },
+      h('span', { class: 's-plan__icon', style: { background: '#fff' } }, icon('book', 26)),
+      h('div', { style: { flex: '1', minWidth: '200px' } }, h('p', { class: 's-label', style: { margin: 0 } }, 'Your next step'),
+        h('h2', { id: 'next-title', style: { fontSize: '22px' } }, 'Practise ' + r.practice.title.charAt(0).toLowerCase() + r.practice.title.slice(1)),
+        h('p', { class: 's-caption' }, r.practice.size + ' · from ' + S.teacher())),
+      UI.button({ label: 'Start practice', icon: 'arrow-right', size: 'lg', onClick: () => S.practicePlan(r.practice) }));
   }
 
   function side(r) {
@@ -88,9 +100,10 @@
     kids.push(S.card({ class: 's-card', 'aria-labelledby': 'from-title' },
       h('div', { class: 's-row' }, h('span', { class: 's-plan__icon', style: { background: 'var(--s-brand-tint)' } }, icon('message', 24)), h('h3', { id: 'from-title' }, 'From ' + S.teacher())),
       h('p', null, r.overallFeedback)));
-    if (r.practice) kids.push(S.card({ class: 's-card', 'aria-labelledby': 'practice-title' }, h('h3', { id: 'practice-title' }, 'Practice from ' + S.teacher()),
+    if (r.practice && !UI.isB) kids.push(S.card({ class: 's-card', 'aria-labelledby': 'practice-title' }, h('h3', { id: 'practice-title' }, 'Practice from ' + S.teacher()),
       h('div', { class: 's-plan__topic' }, h('span', { class: 's-plan__icon' }, icon('book', 24)), h('span', null, h('strong', { style: { fontSize: '18px' } }, r.practice.title), h('span', { class: 's-caption', style: { display: 'block' } }, r.practice.size))),
       UI.button({ label: 'See practice plan', icon: 'book', variant: 'secondary', onClick: () => S.practicePlan(r.practice) })));
+    if (UI.isB) kids.sort((a, b) => (b.getAttribute('aria-labelledby') === 'from-title') - (a.getAttribute('aria-labelledby') === 'from-title'));   // Design B: the teacher's words first
     return h('div', { class: 's-stack' }, kids);
   }
 
@@ -133,6 +146,12 @@
           h('h2', { id: 'note-title', style: { color: 'var(--s-second-fg)', fontSize: '22px' } }, S.teacher() + ' took a second look')),
         h('p', null, r.note.text), h('p', { class: 's-caption' }, 'Approved by ' + S.teacher() + ' · ' + UI.day(r.note.at))) : null;
 
+      if (UI.isB) {
+        /* Design B: what changed comes first, right under the title, then the score and the next step. */
+        if (note) page.appendChild(note);
+        page.appendChild(h('div', { class: 's-cols' }, h('div', { class: 's-stack' }, scoreCard(r), nextStep(r), answers), side(r)));
+        return page;
+      }
       page.appendChild(h('div', { class: 's-cols' }, h('div', { class: 's-stack' }, scoreCard(r), answers, note), side(r)));
       return page;
     }
