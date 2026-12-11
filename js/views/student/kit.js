@@ -70,8 +70,37 @@
         h('span', { class: 's-msg__when' }, UI.ago(n.at))));
   };
 
+  /* ---------- Design B: one message per exam (the newest); older ones about the same exam fold under it ---------- */
+  S.groupByExam = function groupByExam(list) {
+    const seen = {}; const out = [];
+    list.forEach(n => { const k = n.link && n.link.examId;
+      if (!k) { out.push({ n, older: 0, unread: !n.read }); return; }
+      if (seen[k]) { seen[k].older++; if (!n.read) seen[k].unread = true; } else { seen[k] = { n, older: 0, unread: !n.read }; out.push(seen[k]); } });
+    return out;
+  };
+  /* Opening the newest message also counts the older ones about the same exam as read. */
+  S.openGrouped = function openGrouped(n, list, onOpen) {
+    list.filter(o => o !== n && o.id !== n.id && !o.read && o.link && n.link && o.link.examId && o.link.examId === n.link.examId).forEach(o => store.actions.markNotificationRead(o.id));
+    onOpen(n);
+  };
+  S.groupItem = (g, list, onOpen) => h('div', { class: 's-msg-group' }, S.message(g.n, n => S.openGrouped(n, list, onOpen)),
+    g.older ? h('p', { class: 's-caption s-msg-older' }, '+ ' + g.older + ' earlier message' + (g.older > 1 ? 's' : '') + ' about this exam') : null);
+  S.unreadCount = list => UI.isB ? S.groupByExam(list).filter(g => g.unread).length : list.filter(n => !n.read).length;
+
   /* ---------- Messages panel (opened from the bell). New first, then "Seen before". ---------- */
   S.messagesPanel = function messagesPanel(list, o) {
+    if (UI.isB) {      // Design B: grouped by exam, like the Home card
+      const groups = S.groupByExam(list); const un = groups.filter(g => g.unread); const old = groups.filter(g => !g.unread).slice(0, Math.max(0, 5 - un.length));
+      return h('div', { class: 's-panel', role: 'dialog', 'aria-label': 'Messages for you', onClick: e => e.stopPropagation() },
+        h('div', { class: 's-panel__head' }, icon('bell', 26), h('h2', null, 'Messages for you'),
+          un.length ? h('span', { class: 's-count' }, un.length + ' new') : null,
+          h('button', { type: 'button', class: 's-close', 'aria-label': 'Close messages', onClick: o.onClose }, icon('x', 22))),
+        !list.length ? h('p', { class: 's-empty-line' }, icon('bell', 22), 'Nothing new yet. Messages from ' + S.teacher() + ' will show up here.') : null,
+        un.map(g => S.groupItem(g, list, o.onOpen)),
+        un.length && old.length ? h('div', { class: 's-divider' }, h('span', null, 'Seen before')) : null,
+        old.map(g => S.groupItem(g, list, o.onOpen)),
+        un.length ? h('div', { class: 's-panel__foot' }, UI.button({ label: 'Mark all as read', icon: 'check', variant: 'ghost', onClick: o.onMarkAll })) : null);
+    }
     const unread = list.filter(n => !n.read);
     const seen = list.filter(n => n.read).slice(0, Math.max(0, 5 - unread.length));
     return h('div', { class: 's-panel', role: 'dialog', 'aria-label': 'Messages for you', onClick: e => e.stopPropagation() },

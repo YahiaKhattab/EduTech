@@ -4,6 +4,7 @@
   'use strict';
   const { h, icon } = UI;
   const P = UI.parent;
+  const store = window.EduTech;
   const MAX_ROWS = 4;
 
   /* Recent exams: exams in this demo first, then earlier ones, newest first. */
@@ -48,10 +49,49 @@
         h('div', null, UI.button({ label: 'See ' + (v.child.his || v.child.first + "'s") + ' progress', icon: 'chart', href: '#/parent/progress' }))));
   }
 
+  /* ---------- Design B (Prototype Evaluation, ?design=B) ---------- */
+  /* What is new since the last visit, at the very top (on a phone the updates card used to be the last thing on the page). */
+  function newForYou(v) {
+    const unread = v.notifications.filter(n => !n.read);
+    if (!unread.length) return null;
+    return h('section', { class: 'card new-card', 'aria-labelledby': 'new-title' },
+      h('div', { class: 'row row--wrap' }, h('h2', { id: 'new-title', class: 'grow' }, 'New for you'), UI.pill(unread.length + ' new', 'brand'),
+        UI.button({ label: 'Mark all as read', icon: 'check', variant: 'ghost', onClick: () => { store.actions.markRead(P.ME); UI.render(); } })),
+      h('div', { class: 'stack-sm' }, unread.slice(0, 3).map(n => UI.notification(n, UI.openNotification))),
+      unread.length > 3 ? h('p', { class: 'small secondary' }, '+ ' + (unread.length - 3) + ' more below, under Earlier updates.') : null);
+  }
+  /* The conversation with the teacher gets its own place, instead of hiding behind an update. */
+  function conversation(v) {
+    const last = v.messages[v.messages.length - 1];
+    return UI.card(null, h('h2', null, 'Messages with ' + v.teacher.name),
+      last ? h('div', { class: 'bubble' + (last.from === P.ME ? ' bubble--mine' : '') },
+        h('span', { class: 'caption' }, (last.from === P.ME ? 'You' : store.state.users[last.from].name) + ' · ' + UI.ago(last.at)), h('p', null, last.text))
+        : h('p', { class: 'secondary' }, 'No messages yet. ' + v.teacher.name + ' usually replies within two school days.'),
+      h('div', { class: 'row row--wrap' },
+        last ? UI.button({ label: 'Open conversation (' + v.messages.length + ')', icon: 'message', variant: 'secondary', onClick: () => P.threadDialog() }) : null,
+        UI.button({ label: 'Write a message', icon: 'send', variant: last ? 'ghost' : 'secondary', onClick: () => P.messageDialog() })));
+  }
+
   UI.route('parent/home', {
     role: 'parent', title: 'Home',
     render() {
       const v = P.view();
+      if (UI.isB) {
+        const earlier = v.notifications.filter(n => n.read);
+        return h('main', { class: 'page' },
+          h('div', { class: 'page__head' },
+            h('div', null, h('h1', null, P.greeting() + ', ' + v.user.name),
+              h('p', { class: 'secondary' }, 'Here is how ' + v.child.first + ' is doing in ' + v.teacher.name + "'s class (Grade " + v.child.className + '). You only see results ' + v.teacher.name + ' has checked.')),
+            UI.button({ label: 'Message ' + v.teacher.name, icon: 'message', variant: 'secondary', onClick: () => P.messageDialog() })),
+          newForYou(v),
+          v.redFlags.map(rf => support(v, rf)),
+          h('div', { class: 'cols' },
+            UI.card(null, h('h2', null, 'Recent exams'), h('div', { class: 'stack-sm' }, rows(v).map(row))),
+            h('div', { class: 'stack' }, conversation(v),
+              UI.card(null, h('h2', null, 'Earlier updates'),
+                earlier.length ? h('div', { class: 'stack-sm' }, earlier.slice(0, 5).map(n => UI.notification(n, UI.openNotification)))
+                  : h('p', { class: 'secondary' }, v.notifications.length ? 'Everything new is at the top of the page.' : 'Nothing yet. You will be told when ' + v.teacher.name + ' releases results.')))));
+      }
       return h('main', { class: 'page' },
         h('div', { class: 'page__head' },
           h('div', null, h('h1', null, P.greeting() + ', ' + v.user.name),

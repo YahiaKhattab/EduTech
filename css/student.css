@@ -96,3 +96,11 @@
   .upload-foot .grow { text-align: left; }
   .chart__col, .chart__labels span { width: 70px; }
 }
+
+/* ---------- Design B (Prototype Evaluation, ?design=B), parent view ---------- */
+/* Maths and English get clearly different hues (purple vs orange), not two shades of blue-purple. */
+html[data-design="B"] .chart__bar--english, html[data-design="B"] .legend i.english { background: #C2410C; }
+html[data-design="B"] .chart__date { display: block; color: var(--text-secondary); font-size: 13px; }
+html[data-design="B"] .chart__labels a { color: var(--text-brand); font-weight: 600; }
+.new-card { border: 2px solid var(--brand); background: var(--brand-subtle); }
+.new-card h2 { white-space: nowrap; flex: 1 1 auto; }
