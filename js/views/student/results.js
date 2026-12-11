@@ -8,7 +8,10 @@
   const store = window.EduTech;
   const S = UI.S;
   const ME = 'omar';
-  const LOOK = { correct: ['ready', 'check', 'Correct'], almost: ['check', 'star', 'Almost'], notyet: ['second', 'refresh', 'Not yet'] };
+  const LOOK_A = { correct: ['ready', 'check', 'Correct'], almost: ['check', 'star', 'Almost'], notyet: ['second', 'refresh', 'Not yet'] };
+  /* Design B: "Almost" no longer borrows the star that means "Ready" elsewhere; it gets a target (close to the goal). */
+  const LOOK_B = { correct: LOOK_A.correct, almost: ['check', 'target', 'Almost'], notyet: LOOK_A.notyet };
+  const LOOK = new Proxy({}, { get: (_, k) => (UI.isB ? LOOK_B : LOOK_A)[k] });
   let picked = {};                                        // examId -> question number that is open
 
   const statusOf = (mark, max) => mark === max ? 'correct' : mark === 0 ? 'notyet' : 'almost';

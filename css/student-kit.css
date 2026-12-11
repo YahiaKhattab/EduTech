@@ -371,3 +371,5 @@ a.s-exam:hover, .s-exam a.s-exam__link:hover { border-color: var(--s-brand); }
 .s-msg-group { display: grid; gap: 4px; }
 .s-msg-older { margin: 0 0 4px 14px; }
 html[data-design="B"] .s-card--second { margin-bottom: 4px; }
+/* Design B: every target a Grade 4 student taps is at least 44 px tall (Fitts' law; WCAG 2.5.5 target size). */
+html[data-design="B"] .student .back-link, html[data-design="B"] .student .s-chart__link { min-height: 44px; display: inline-flex; align-items: center; }
